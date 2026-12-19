@@ -1,0 +1,35 @@
+# Authentication and authorization
+
+Who the caller is (Clerk, verified by Convex) and what they may do (checked in every Convex function).
+
+## Authentication
+
+- **Clerk** handles sign-in. `ConvexProviderWithClerk` passes the Clerk session JWT (from the `convex` JWT template that Clerk's Convex integration creates) to Convex.
+- `convex/auth.config.ts` points to the Clerk issuer domain (`CLERK_JWT_ISSUER_DOMAIN`), so Convex validates every token itself.
+- On first sign-in the client calls `users.store`. It upserts a `users` row keyed by `tokenIdentifier` (or the Clerk user id) and copies the email and name from the **verified identity**, never from client arguments.
+- **Admin bootstrap:** `users.store` gives the `admin` role if the identity's email is in the Convex env var `ADMIN_EMAILS` (comma-separated). Roles can't be set from the client.
+
+## Authorization design
+
+All checks happen in `convex/lib/auth.ts` and are called at the top of every function:
+
+```ts
+requireUser(ctx); // identity → users row, or throw "Unauthenticated"
+requireAdmin(ctx); // requireUser + role === "admin"
+requireToolOwner(ctx, toolId); // requireUser + tool.ownerId === user._id (admins pass)
+```
+
+| Function                                          | Rule                                                                                                                             |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `tools.listPublic`                                | No auth. Returns `{ _id, name, category }` for `status === "available"` only.                                                    |
+| `tools.listAll`                                   | `requireUser`. Returns tools that aren't removed, with the owner's first name and trusted badge. No emails.                      |
+| `tools.create`                                    | `requireUser`. `ownerId` is always the caller, never a client argument.                                                          |
+| `tools.update` / `tools.remove` (own)             | `requireToolOwner`, and the tool must not be `on_loan`.                                                                          |
+| `tools.adminRemove`                               | `requireAdmin`. Soft delete (`status = "removed"`). Pending requests on the tool are auto-declined.                              |
+| `requests.create`                                 | `requireUser`. The caller can't be the owner; the tool must be available; the dates must be valid; no duplicate pending request. |
+| `requests.cancel`                                 | Caller must be the borrower and the status must be `pending`.                                                                    |
+| `requests.approve` / `decline`                    | Caller must be the lender (or admin) and the status must be `pending`.                                                           |
+| `loans.markReturned`                              | Caller must be the lender (or admin) and the loan must be `active`.                                                              |
+| `loans.listAll`, `users.setTrusted`, `users.list` | `requireAdmin`.                                                                                                                  |
+
+Every state transition checks the **current** status, so a double-click or a stale UI can't approve an already-declined request.
