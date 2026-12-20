@@ -8,11 +8,11 @@ crosses each boundary. The flows that use this scheme are in
 
 Both directions use the same scheme with a **different secret per direction**:
 
-| Direction     | Secret                 | Signed string                                   |
-| ------------- | ---------------------- | ----------------------------------------------- |
-| Convex → n8n  | `CONVEX_TO_N8N_SECRET` | `${timestamp}.${rawBody}`                       |
-| n8n → Convex  | `N8N_TO_CONVEX_SECRET` | `${timestamp}.${rawBody}` (POST)                |
-| n8n → Convex  | `N8N_TO_CONVEX_SECRET` | `${timestamp}.GET./n8n/overdue-loans.` (GET)    |
+| Direction    | Secret                 | Signed string                                |
+| ------------ | ---------------------- | -------------------------------------------- |
+| Convex → n8n | `CONVEX_TO_N8N_SECRET` | `${timestamp}.${rawBody}`                    |
+| n8n → Convex | `N8N_TO_CONVEX_SECRET` | `${timestamp}.${rawBody}` (POST)             |
+| n8n → Convex | `N8N_TO_CONVEX_SECRET` | `${timestamp}.GET./n8n/overdue-loans.` (GET) |
 
 Headers: `X-LendLoop-Timestamp: <epoch ms>` and `X-LendLoop-Signature: sha256=<hex>`, where the
 signature is HMAC-SHA256 of the signed string.
@@ -35,6 +35,11 @@ kind, never the payload or the signature.
   read them through `$env`, so they never appear in a node parameter or an exported workflow.
 - Exported workflow JSON is searched for secrets before it is committed. Credential references
   appear only as names and IDs.
+- Secret scanning runs in three places: `secretlint` on every staged file in the pre-commit
+  hook, `npm run secrets:check` on the whole tree in CI, and `gitleaks` over every commit in
+  CI, because a key added and later deleted still lives in history. Rules are in
+  `.secretlintrc.json` (Clerk secret keys, Convex deploy keys, 64-character HMAC secrets, any
+  long value assigned to a `*SECRET*`, `*TOKEN*` or `*API_KEY*` setting, and `.env` files).
 
 ## Data minimisation
 

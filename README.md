@@ -113,6 +113,10 @@ npm run dev                # http://localhost:3000 (keep `npx convex dev` runnin
 npm test                   # Vitest + convex-test: authorization, state transitions, HMAC, idempotency
 ```
 
+Git hooks install with `npm install`: each commit is formatted, linted, type-checked and scanned
+for secrets, and its message is checked against Conventional Commits; each push runs the tests
+and a dependency audit. CI repeats all of it and scans the full git history for leaked keys.
+
 ---
 
 ## Environment variables

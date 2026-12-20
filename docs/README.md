@@ -27,12 +27,12 @@ docs/
 
 ## Where to start
 
-| If you want to know…                    | Read                                                              |
-| --------------------------------------- | ----------------------------------------------------------------- |
-| What the app does and for whom          | [PRD](product/prd.md)                                             |
-| How the pieces fit together             | [System overview](architecture/system-overview.md)                |
-| Who can do what, and where it's checked | [Authorization](architecture/authorization.md)                    |
-| How notifications and reminders work    | [n8n automation](integrations/n8n-automation.md)                  |
-| How calls between systems are trusted   | [Signing and secrets](security/signing-and-secrets.md)            |
-| How it looks and behaves                | [Design system](design/design-system.md)                          |
-| Why a choice was made                   | [Decisions](decisions/README.md)                                  |
+| If you want to know…                    | Read                                                   |
+| --------------------------------------- | ------------------------------------------------------ |
+| What the app does and for whom          | [PRD](product/prd.md)                                  |
+| How the pieces fit together             | [System overview](architecture/system-overview.md)     |
+| Who can do what, and where it's checked | [Authorization](architecture/authorization.md)         |
+| How notifications and reminders work    | [n8n automation](integrations/n8n-automation.md)       |
+| How calls between systems are trusted   | [Signing and secrets](security/signing-and-secrets.md) |
+| How it looks and behaves                | [Design system](design/design-system.md)               |
+| Why a choice was made                   | [Decisions](decisions/README.md)                       |

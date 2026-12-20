@@ -1,0 +1,7 @@
+# Findings checked by hand and confirmed not to be secrets. Each entry is one exact finding
+# (commit:file:rule:line), so anything new still fails the scan.
+#
+# 20 December 2026: a placeholder Clerk publishable key that CI used for its build. It encodes
+# "ci-placeholder.clerk.accounts.dev", an instance that doesn't exist, and publishable keys are
+# public by design. CI now builds the value at run time instead of storing it.
+e2e6fa238559460f8be295d7fda31ac1aca95194:.github/workflows/ci.yml:generic-api-key:26
