@@ -8,6 +8,22 @@ Who the caller is (Clerk, verified by Convex) and what they may do (checked in e
 - `convex/auth.config.ts` points to the Clerk issuer domain (`CLERK_JWT_ISSUER_DOMAIN`), so Convex validates every token itself.
 - On first sign-in the client calls `users.store`. It upserts a `users` row keyed by `tokenIdentifier` (or the Clerk user id) and copies the email and name from the **verified identity**, never from client arguments.
 - **Admin bootstrap:** `users.store` gives the `admin` role if the identity's email is in the Convex env var `ADMIN_EMAILS` (comma-separated). Roles can't be set from the client.
+- **Session token claims:** Convex only sees the claims in Clerk's session token, and the
+  Convex integration doesn't include the user's email or name by default. They are added in
+  the Clerk dashboard (**Sessions → Customize session token**):
+
+  ```json
+  {
+    "email": "{{user.primary_email_address}}",
+    "email_verified": "{{user.email_verified}}",
+    "given_name": "{{user.first_name}}"
+  }
+  ```
+
+  Only the first name is included: the app shows first names only, so last and full names never
+  reach Convex. Without these claims every user gets an empty email and no one can be an admin: `users.store` grants
+  the admin role only when `email_verified` is explicitly true, so a misconfigured token fails
+  closed.
 
 ## Authorization design
 

@@ -31,6 +31,7 @@ Everything around the tags stays **quiet, calm and orderly**: plain backgrounds,
 | Token         | Hex       | Use                                                                                                |
 | ------------- | --------- | -------------------------------------------------------------------------------------------------- |
 | `paper`       | `#F4F6F3` | App background: a cool, slightly green-grey off-white (not cream)                                  |
+| `paper-deep`  | `#E9EEEA` | Showcase panels on the landing page (hero preview, trust comparison, step visuals)                 |
 | `surface`     | `#FFFFFF` | Panels, dialogs, inputs, table rows                                                                |
 | `ink`         | `#1D2B33` | Primary text, headings: a deep blue-graphite, not black                                            |
 | `ink-muted`   | `#55636B` | Secondary text, helper text, timestamps                                                            |
@@ -298,35 +299,56 @@ Skeletons that match the final shape (tag-shaped skeletons in the grid, row skel
 
 ### 8.1 Public landing (`/`)
 
-The hero is the board itself, not a marketing banner. The headline sits above a real, live pegboard of available tools pulled from Convex.
+A real product page in the same calm language: it shows the app itself, built from the app's
+own components. No stock photos, gradients, illustrations or load animations, and no section
+that sits empty.
 
 ```txt
-┌────────────────────────────────────────────────────────────┐
-│ ◯ LendLoop                               [Sign in to lend or borrow] │
-├────────────────────────────────────────────────────────────┤
-│                                                            │
-│  Borrow what you need.                                     │
-│  Lend what you don't.                     (display, left)  │
-│                                                            │
-│  Neighbours sharing drills, ladders and tents,            │
-│  so nobody has to buy one for a single job.   (body, 60ch) │
-│                                                            │
-│  [Sign in to lend or borrow]                               │
-│                                                            │
-│  ┄┄┄ Available right now ┄┄┄                (h2)            │
-│  ░ pegboard dots ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
-│  ░ [tag] [tag] [tag] [tag]                              ░ │
-│  ░ [tag] [tag] [tag] [tag]                              ░ │
-│  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
-│                                                            │
-│  How it works (3 short steps, these ARE a sequence):      │
-│  1 List a tool   2 Request dates   3 Get reminders        │
-└────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────┐
+│ ◯ LendLoop    How it works  Categories  Trust and safety  [Sign in] │  sticky
+├────────────────────────────────────────────────────────────────────┤
+│  Borrow what you need.        ░ deep pegboard ░░░░░░░░░░░░░░░░░░░░ │
+│  Lend what you don't.         ░ [tool tag: Cordless drill] [toast] ░ │
+│  One line of intro            ░ [Lent by Ada, Trusted]             ░ │
+│  [Sign in to lend or borrow]  ░            [request card:          ░ │
+│  See how it works             ░             Decline / Approve]     ░ │
+│  Free · You approve · Reminders ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+├────────────────────────────────────────────────────────────────────┤
+│  Available right now: live tags, only once tools exist              │
+├────────────────────────────────────────────────────────────────────┤
+│  How it works: (1)──────── (2)──────── (3)   steps on a line         │
+├────────────────────────────────────────────────────────────────────┤
+│  What neighbours lend: 7 category tiles + "Browse everything"       │
+├────────────────────────────────────────────────────────────────────┤
+│  Trust and safety: [visitor sees] [neighbour sees]   four points    │
+├────────────────────────────────────────────────────────────────────┤
+│  Got a drill gathering dust?   (shed band)   [List your first tool]  │
+├────────────────────────────────────────────────────────────────────┤
+│  LendLoop · tagline · demo note                     footer links    │
+└────────────────────────────────────────────────────────────────────┘
 ```
 
-- Public tags show **name and category only**, so no personal data is exposed.
-- On mobile, the headline drops to 34px and the grid becomes 1 column showing the first 6 tags, plus "Sign in to see all tools".
-- Numbered steps are fine here because the content really is a sequence.
+- **Hero:** two columns from 1024px. The right side is a preview of the app on the deep
+  pegboard (`paper-deep`): a full tool tag as a signed-in neighbour sees it, the incoming
+  request card with Decline and Approve, and a reminder toast. Example content ("Cordless
+  drill", "Ada", "Tunde"); the preview is `aria-hidden` and holds nothing focusable (actions are
+  styled spans). On phones it stacks the tag above the request card and drops the toast.
+- **Available right now:** rendered only when there are available tools, directly under the
+  hero; public tags show **name and category only**. Never an empty box on this page.
+- **How it works:** three numbered steps joined by a line on wide screens, because they really
+  are a sequence; each has a small visual from the app's parts on the deep pegboard.
+- **Categories:** tag-styled tiles (manila icon square, label, one-line blurb) linking to
+  `/tools?category=<slug>`, plus a dashed "Browse everything" tile; signed-out visitors sign in
+  and come back to the filtered list.
+- **Trust and safety:** a side-by-side figure, "What a visitor sees" (name and category) and
+  "What a signed-in neighbour sees" (plus condition, first name, trusted badge), with a caption
+  that says the same in words; beside it, four short points with icons.
+- **Closing band:** the one full-bleed `shed` block on the page, white text, a white button.
+- **Sections** alternate `paper` and `surface` with a 1px `line` between them; section titles
+  are 2rem at desktop (1.625rem on phones). `paper-deep` (`#E9EEEA`) is reserved for showcase
+  panels so they stand apart from both.
+- **Performance:** fully static. No auth SDK or Convex client, and links into the signed-in area
+  don't prefetch, so their code never reaches this page.
 
 ### 8.2 Browse (`/tools`)
 
@@ -463,6 +485,7 @@ Plain, friendly and direct, like a helpful neighbour. Use sentence case, no excl
 
 @theme {
   --color-paper: #f4f6f3;
+  --color-paper-deep: #e9eeea;
   --color-surface: #ffffff;
   --color-ink: #1d2b33;
   --color-ink-muted: #55636b;
@@ -495,8 +518,7 @@ Plain, friendly and direct, like a helpful neighbour. Use sentence case, no excl
   --radius-panel: 12px;
   --radius-dialog: 16px;
 
-  --shadow-tag:
-    0 2px 0 rgb(29 43 51 / 0.08), 0 8px 16px -10px rgb(29 43 51 / 0.25);
+  --shadow-tag: 0 2px 0 rgb(29 43 51 / 0.08), 0 8px 16px -10px rgb(29 43 51 / 0.25);
   --shadow-dialog: 0 16px 40px -12px rgb(29 43 51 / 0.3);
 }
 
