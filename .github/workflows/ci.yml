@@ -19,14 +19,16 @@ jobs:
     timeout-minutes: 15
     env:
       # Placeholders, not credentials: the build only needs values in the right format, and
-      # nothing in CI talks to Clerk or Convex. No repository secrets are required. The Clerk
-      # key encodes "ci-placeholder.clerk.accounts.dev$", as a real publishable key encodes its
-      # instance's address.
+      # nothing in CI talks to Clerk or Convex. No repository secrets are required.
       NEXT_PUBLIC_CONVEX_URL: https://ci-placeholder.convex.cloud
-      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2ktcGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA==
       NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
       NEXT_PUBLIC_CLERK_SIGN_UP_URL: /sign-up
     steps:
+      # A publishable key encodes its Clerk instance's address; this one encodes an address
+      # that doesn't exist. Built at run time so no key-shaped string sits in the repository.
+      - name: Set placeholder Clerk key
+        run: |
+          echo "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_$(printf 'ci-placeholder.clerk.accounts.dev$' | base64 -w0)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
