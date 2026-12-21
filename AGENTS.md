@@ -224,7 +224,8 @@ not in `.gitignore`.
   exported JSON before committing it.
 - Dates are whole days, stored as epoch milliseconds at the start of the day in UTC; shown in
   the user's local time.
-- File names are `kebab-case`; components are named exports in PascalCase.
+- File names are `kebab-case`; components are named exports in PascalCase. Inside `convex/`,
+  Convex allows only letters, digits, underscores and periods in file names, so use `snake_case`.
 
 <!-- BEGIN:convex-agent-rules -->
 
