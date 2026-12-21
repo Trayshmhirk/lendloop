@@ -9,6 +9,10 @@
  */
 
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_errors from "../lib/errors.js";
+import type * as lib_rate_limits from "../lib/rate_limits.js";
+import type * as lib_validators from "../lib/validators.js";
+import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
 import type {
@@ -19,6 +23,10 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   "lib/auth": typeof lib_auth;
+  "lib/errors": typeof lib_errors;
+  "lib/rate_limits": typeof lib_rate_limits;
+  "lib/validators": typeof lib_validators;
+  tools: typeof tools;
   users: typeof users;
 }>;
 
@@ -48,4 +56,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+};
