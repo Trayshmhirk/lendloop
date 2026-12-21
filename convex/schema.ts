@@ -55,11 +55,16 @@ export default defineSchema({
       v.literal("declined"),
       v.literal("cancelled"),
     ),
+    // True while the request still needs attention: pending, or approved with its loan active.
+    // The lender's "Past" list reads `open: false` through an index, newest first.
+    open: v.boolean(),
     createdAt: v.number(),
     decidedAt: v.optional(v.number()),
   })
     .index("by_borrower", ["borrowerId"])
+    .index("by_borrower_status", ["borrowerId", "status"])
     .index("by_lender_status", ["lenderId", "status"])
+    .index("by_lender_open", ["lenderId", "open"])
     .index("by_tool_status", ["toolId", "status"])
     .index("by_borrower_tool_status", ["borrowerId", "toolId", "status"]),
 
@@ -72,10 +77,13 @@ export default defineSchema({
     dueDate: v.number(),
     status: v.union(v.literal("active"), v.literal("returned")),
     returnedAt: v.optional(v.number()),
+    // The lender, or an admin closing a loan for a lender who has gone quiet.
+    returnedBy: v.optional(v.id("users")),
   })
+    .index("by_request", ["requestId"])
     .index("by_status_due", ["status", "dueDate"])
     .index("by_borrower", ["borrowerId"])
-    .index("by_lender", ["lenderId"])
+    .index("by_lender_status", ["lenderId", "status"])
     .index("by_tool_status", ["toolId", "status"]),
 
   // Notifications waiting for n8n. The payload's shape is fixed here, so nothing beyond what

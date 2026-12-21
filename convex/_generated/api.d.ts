@@ -9,9 +9,15 @@
  */
 
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_dates from "../lib/dates.js";
 import type * as lib_errors from "../lib/errors.js";
+import type * as lib_lifecycle from "../lib/lifecycle.js";
+import type * as lib_outbox from "../lib/outbox.js";
+import type * as lib_paging from "../lib/paging.js";
 import type * as lib_rate_limits from "../lib/rate_limits.js";
 import type * as lib_validators from "../lib/validators.js";
+import type * as loans from "../loans.js";
+import type * as requests from "../requests.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
@@ -23,9 +29,15 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   "lib/auth": typeof lib_auth;
+  "lib/dates": typeof lib_dates;
   "lib/errors": typeof lib_errors;
+  "lib/lifecycle": typeof lib_lifecycle;
+  "lib/outbox": typeof lib_outbox;
+  "lib/paging": typeof lib_paging;
   "lib/rate_limits": typeof lib_rate_limits;
   "lib/validators": typeof lib_validators;
+  loans: typeof loans;
+  requests: typeof requests;
   tools: typeof tools;
   users: typeof users;
 }>;
