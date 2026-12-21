@@ -4,6 +4,11 @@ How Convex and n8n talk to each other: the outbox for request notifications, the
 
 ## Convex → n8n: request notifications (outbox pattern)
 
+Every request mutation (`create`, `cancel`, `approve`, `decline`, and the declines caused by an
+approval or a removed listing) inserts its outbox row through `convex/lib/outbox.ts`, in the
+same transaction as the change. Rows stay `pending` until the delivery action below sends them,
+so the request flow is the same whether or not delivery is running.
+
 Mutations can't make network calls. So a mutation that changes a request's status also writes an outbox row, in the **same transaction**, and schedules the delivery action:
 
 ```txt
