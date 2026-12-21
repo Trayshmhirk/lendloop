@@ -4,6 +4,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { requireAdmin, requireToolOwner, requireUser } from "./lib/auth";
 import { appError } from "./lib/errors";
+import { declinePendingRequests } from "./lib/lifecycle";
+import { boundedPage } from "./lib/paging";
 import { enforceRateLimit } from "./lib/rate_limits";
 import {
   LIMITS,
@@ -21,16 +23,6 @@ import {
  */
 
 const PUBLIC_LIMIT = 24;
-const MAX_PAGE_SIZE = 50;
-
-/**
- * The server decides how much one call may read: a page is 1 to 50 tools whatever the client
- * asks for, so a request for 0 can't fail and a request for 100,000 can't pull the whole board.
- */
-function boundedPage<T extends { numItems: number }>(paginationOpts: T): T {
-  const numItems = Math.min(Math.max(Math.floor(paginationOpts.numItems) || 1, 1), MAX_PAGE_SIZE);
-  return { ...paginationOpts, numItems };
-}
 
 /** A tool as a signed-in neighbour sees it: no emails, the lender by first name only. */
 export type ToolView = {
@@ -204,7 +196,10 @@ export const update = mutation({
   },
 });
 
-/** Delete your own listing, while it isn't on loan. Soft: history keeps pointing at it. */
+/**
+ * Delete your own listing, while it isn't on loan. Soft: history keeps pointing at it. Pending
+ * requests on it are declined and their borrowers told.
+ */
 export const remove = mutation({
   args: { toolId: v.id("tools") },
   handler: async (ctx, { toolId }) => {
@@ -221,12 +216,13 @@ export const remove = mutation({
       removedReason: "Deleted by its owner",
       updatedAt: now,
     });
+    await declinePendingRequests(ctx, tool, now);
   },
 });
 
 /**
- * An admin takes any listing off the board, with a reason that is kept. Pending requests on
- * the tool are declined here once borrow requests are built.
+ * An admin takes any listing off the board, with a reason that is kept. Its pending requests
+ * are declined and their borrowers told.
  */
 export const adminRemove = mutation({
   args: { toolId: v.id("tools"), reason: v.string() },
@@ -248,5 +244,7 @@ export const adminRemove = mutation({
       removedReason: cleanText(reason, "The reason", LIMITS.removalReason),
       updatedAt: now,
     });
+    // An active loan stays active, so the tool can still be marked returned.
+    await declinePendingRequests(ctx, tool, now);
   },
 });

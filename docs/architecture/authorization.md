@@ -35,18 +35,19 @@ requireAdmin(ctx); // requireUser + role === "admin"
 requireToolOwner(ctx, toolId); // requireUser + tool.ownerId === user._id (no admin bypass)
 ```
 
-| Function                                          | Rule                                                                                                                                 |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `tools.listPublic`                                | No auth. Returns `{ _id, name, category }` for the 24 newest available tools only.                                                   |
-| `tools.listAll`, `tools.listMine`, `tools.get`    | `requireUser`. Paged; lender's first name and trusted badge only, no emails. Removed tools are not found, except for admins.         |
-| `tools.create`                                    | `requireUser`, rate-limited (3 in a row, 10 an hour). Owner and status are set by the server; there is no argument for them.         |
-| `tools.update` / `tools.remove`                   | `requireToolOwner` (owners only; admins get no bypass), and the tool must not be `on_loan`. Remove is a soft delete.                 |
-| `tools.adminRemove`                               | `requireAdmin`. Soft delete with a required reason, recording who and when. Its pending requests are declined, with borrow requests. |
-| `requests.create`                                 | `requireUser`. The caller can't be the owner; the tool must be available; the dates must be valid; no duplicate pending request.     |
-| `requests.cancel`                                 | Caller must be the borrower and the status must be `pending`.                                                                        |
-| `requests.approve` / `decline`                    | Caller must be the lender (or admin) and the status must be `pending`.                                                               |
-| `loans.markReturned`                              | Caller must be the lender (or admin) and the loan must be `active`.                                                                  |
-| `loans.listAll`, `users.setTrusted`, `users.list` | `requireAdmin`.                                                                                                                      |
+| Function                                                                  | Rule                                                                                                                                                                                              |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tools.listPublic`                                                        | No auth. Returns `{ _id, name, category }` for the 24 newest available tools only.                                                                                                                |
+| `tools.listAll`, `tools.listMine`, `tools.get`                            | `requireUser`. Paged; lender's first name and trusted badge only, no emails. Removed tools are not found, except for admins.                                                                      |
+| `tools.create`                                                            | `requireUser`, rate-limited (3 in a row, 10 an hour). Owner and status are set by the server; there is no argument for them.                                                                      |
+| `tools.update` / `tools.remove`                                           | `requireToolOwner` (owners only; admins get no bypass), and the tool must not be `on_loan`. Remove is a soft delete.                                                                              |
+| `tools.adminRemove`                                                       | `requireAdmin`. Soft delete with a required reason, recording who and when. Its pending requests are declined and their borrowers told.                                                           |
+| `requests.create`                                                         | `requireUser`, rate-limited (5 in a row, 20 an hour). Not your own tool; the tool listed and available; valid dates; no second pending request for the same tool. The lender comes from the tool. |
+| `requests.cancel`                                                         | The borrower only, while `pending`.                                                                                                                                                               |
+| `requests.approve` / `decline`                                            | The lender only (no admin), while `pending`; approve also needs the tool still available.                                                                                                         |
+| `loans.markReturned`                                                      | The lender, or an admin for a lender who has gone quiet; recorded as `returnedBy`. The loan must be `active`.                                                                                     |
+| `requests.listSent`, `requests.listIncoming`, `requests.myPendingToolIds` | `requireUser`; only the caller's own requests, first names only.                                                                                                                                  |
+| `loans.listAll`, `users.setTrusted`, `users.list`                         | `requireAdmin`.                                                                                                                                                                                   |
 
 Every state transition checks the **current** status, so a double-click or a stale UI can't approve an already-declined request.
 
@@ -59,3 +60,9 @@ admins.
 **Admins remove; they don't edit.** `requireToolOwner` has no admin bypass. An admin can take any
 listing off the board through `tools.adminRemove`, which keeps the reason, but can't change
 what a neighbour wrote (decision record 0003).
+
+**Lenders decide; admins don't.** Only the lender approves or declines a request on their tool.
+An admin's powers over other people's things are the brief's: remove a listing, see every loan,
+mark a lender trusted, and close a loan as returned when a lender has gone quiet, which is
+recorded. Someone who isn't one of a request's two people gets `NOT_FOUND` for it, so its
+existence isn't confirmed.
