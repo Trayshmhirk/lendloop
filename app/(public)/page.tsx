@@ -7,7 +7,8 @@ import { PublicHeader } from "@/components/site/public-header";
 import { SiteFooter } from "@/components/site/site-footer";
 
 // Design system §8.1. Fully static: no auth SDK or Convex client loads on this page.
-// "Available right now" joins under the hero once tools exist (item 4), never as an empty box.
+// "Available right now" joins under the hero once the Browse screens are built, never as an
+// empty box.
 export default function LandingPage() {
   return (
     <>

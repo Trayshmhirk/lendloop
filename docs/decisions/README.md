@@ -34,3 +34,4 @@ What this makes easier, and what it costs.
 | ---- | --------------------------------------------------------------------------------------------------- |
 | 0001 | [Convex owns the data and every authorization decision](0001-convex-owns-data-and-authorization.md) |
 | 0002 | [An outbox delivers notifications to n8n](0002-outbox-for-notifications.md)                         |
+| 0003 | [Listings are soft-deleted, and only owners edit them](0003-soft-delete-and-owner-only-edits.md)    |

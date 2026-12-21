@@ -32,20 +32,30 @@ All checks happen in `convex/lib/auth.ts` and are called at the top of every fun
 ```ts
 requireUser(ctx); // identity → users row, or throw "Unauthenticated"
 requireAdmin(ctx); // requireUser + role === "admin"
-requireToolOwner(ctx, toolId); // requireUser + tool.ownerId === user._id (admins pass)
+requireToolOwner(ctx, toolId); // requireUser + tool.ownerId === user._id (no admin bypass)
 ```
 
-| Function                                          | Rule                                                                                                                             |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `tools.listPublic`                                | No auth. Returns `{ _id, name, category }` for `status === "available"` only.                                                    |
-| `tools.listAll`                                   | `requireUser`. Returns tools that aren't removed, with the owner's first name and trusted badge. No emails.                      |
-| `tools.create`                                    | `requireUser`. `ownerId` is always the caller, never a client argument.                                                          |
-| `tools.update` / `tools.remove` (own)             | `requireToolOwner`, and the tool must not be `on_loan`.                                                                          |
-| `tools.adminRemove`                               | `requireAdmin`. Soft delete (`status = "removed"`). Pending requests on the tool are auto-declined.                              |
-| `requests.create`                                 | `requireUser`. The caller can't be the owner; the tool must be available; the dates must be valid; no duplicate pending request. |
-| `requests.cancel`                                 | Caller must be the borrower and the status must be `pending`.                                                                    |
-| `requests.approve` / `decline`                    | Caller must be the lender (or admin) and the status must be `pending`.                                                           |
-| `loans.markReturned`                              | Caller must be the lender (or admin) and the loan must be `active`.                                                              |
-| `loans.listAll`, `users.setTrusted`, `users.list` | `requireAdmin`.                                                                                                                  |
+| Function                                          | Rule                                                                                                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `tools.listPublic`                                | No auth. Returns `{ _id, name, category }` for the 24 newest available tools only.                                                   |
+| `tools.listAll`, `tools.listMine`, `tools.get`    | `requireUser`. Paged; lender's first name and trusted badge only, no emails. Removed tools are not found, except for admins.         |
+| `tools.create`                                    | `requireUser`, rate-limited (3 in a row, 10 an hour). Owner and status are set by the server; there is no argument for them.         |
+| `tools.update` / `tools.remove`                   | `requireToolOwner` (owners only; admins get no bypass), and the tool must not be `on_loan`. Remove is a soft delete.                 |
+| `tools.adminRemove`                               | `requireAdmin`. Soft delete with a required reason, recording who and when. Its pending requests are declined, with borrow requests. |
+| `requests.create`                                 | `requireUser`. The caller can't be the owner; the tool must be available; the dates must be valid; no duplicate pending request.     |
+| `requests.cancel`                                 | Caller must be the borrower and the status must be `pending`.                                                                        |
+| `requests.approve` / `decline`                    | Caller must be the lender (or admin) and the status must be `pending`.                                                               |
+| `loans.markReturned`                              | Caller must be the lender (or admin) and the loan must be `active`.                                                                  |
+| `loans.listAll`, `users.setTrusted`, `users.list` | `requireAdmin`.                                                                                                                      |
 
 Every state transition checks the **current** status, so a double-click or a stale UI can't approve an already-declined request.
+
+**Errors.** Every refusal is a `ConvexError` with a fixed `code` (`UNAUTHENTICATED`,
+`FORBIDDEN`, `NOT_FOUND`, `INVALID`, `CONFLICT`, `RATE_LIMITED`) and a message written for
+people (`convex/lib/errors.ts`). The UI branches on the code. A removed tool reads as
+`NOT_FOUND` to its owner and everyone else, so its existence isn't confirmed to anyone but
+admins.
+
+**Admins remove; they don't edit.** `requireToolOwner` has no admin bypass. An admin can take any
+listing off the board through `tools.adminRemove`, which keeps the reason, but can't change
+what a neighbour wrote (decision record 0003).

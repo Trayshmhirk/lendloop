@@ -4,17 +4,31 @@ The Convex tables, their fields and indexes, and the rules that keep them consis
 
 ## Data model (`convex/schema.ts`)
 
-| Table              | Fields                                                                                                                                                                                                      | Indexes                                             |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `users`            | `tokenIdentifier`, `email`, `firstName`, `role` (`"admin" \| "user"`), `isTrustedLender` (bool), `createdAt`                                                                                                | `by_token`, `by_email`                              |
-| `tools`            | `ownerId` (→users), `name`, `category` (enum), `condition` (enum), `description`, `status` (`"available" \| "on_loan" \| "removed"`), `createdAt`, `updatedAt`                                              | `by_owner`, `by_status`, `by_category_status`       |
-| `requests`         | `toolId`, `borrowerId`, `lenderId` (denormalized for indexing), `startDate`, `endDate` (ms, start of day UTC), `status` (`"pending" \| "approved" \| "declined" \| "cancelled"`), `createdAt`, `decidedAt?` | `by_borrower`, `by_lender_status`, `by_tool_status` |
-| `loans`            | `requestId`, `toolId`, `borrowerId`, `lenderId`, `startDate`, `dueDate`, `status` (`"active" \| "returned"`), `returnedAt?`                                                                                 | `by_status_due`, `by_borrower`, `by_lender`         |
-| `outbox`           | `eventId` (uuid), `eventType`, `payload` (minimal object), `status` (`"pending" \| "delivered" \| "failed"`), `attempts`, `lastError?`, `nextAttemptAt`, `requestId?`, `loanId?`                            | `by_eventId`, `by_status`                           |
-| `automationEvents` | `idempotencyKey`, `kind` (`"request_notification" \| "overdue_reminder"`), `status` (`"sent" \| "failed"`), `channel`, `loanId?`, `requestId?`, `occurredAt`, `detail?`                                     | `by_key`, `by_loan`, `by_request`                   |
+| Table              | Fields                                                                                                                                                                                                                                                    | Indexes                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `users`            | `tokenIdentifier`, `email`, `firstName`, `role` (`"admin" \| "user"`), `isTrustedLender` (bool), `createdAt`                                                                                                                                              | `by_token`, `by_email`                                                                  |
+| `tools`            | `ownerId` (→users), `name`, `category` (slug), `condition` (enum), `description`, `status` (`"available" \| "on_loan" \| "removed"`), `listed` (bool, true until removed), `createdAt`, `updatedAt`, `removedAt?`, `removedBy?`, `removedReason?`         | `by_status`, `by_category_status`, `by_listed`, `by_category_listed`, `by_owner_listed` |
+| `requests`         | `toolId`, `borrowerId`, `lenderId` (denormalized for indexing), `startDate`, `endDate` (ms, start of day UTC), `note?` (max 200, never sent to n8n), `status` (`"pending" \| "approved" \| "declined" \| "cancelled"`), `createdAt`, `decidedAt?`         | `by_borrower`, `by_lender_status`, `by_tool_status`, `by_borrower_tool_status`          |
+| `loans`            | `requestId`, `toolId`, `borrowerId`, `lenderId`, `startDate`, `dueDate`, `status` (`"active" \| "returned"`), `returnedAt?`                                                                                                                               | `by_status_due`, `by_borrower`, `by_lender`, `by_tool_status`                           |
+| `outbox`           | `eventId` (uuid), `eventType`, `payload` (fixed shape: `toolName`, `startDate`, `endDate`, `recipientFirstName`, `recipientEmail`), `status` (`"pending" \| "delivered" \| "failed"`), `attempts`, `lastError?`, `nextAttemptAt`, `requestId?`, `loanId?` | `by_eventId`, `by_status`                                                               |
+| `automationEvents` | `idempotencyKey`, `kind` (`"request_notification" \| "overdue_reminder"`), `status` (`"sent" \| "failed"`), `channel`, `loanId?`, `requestId?`, `occurredAt`, `detail?`                                                                                   | `by_key`, `by_loan`, `by_request`                                                       |
 
 **Notes**
 
 - Dates are stored as epoch milliseconds, normalized to the start of the day in UTC. Display them in the user's local time.
 - `lenderId` on `requests` and `loans` avoids joins in "Incoming requests" and keeps the authorization checks cheap.
 - Convex has no unique constraints. Uniqueness (`eventId`, `idempotencyKey`) is enforced by **check-then-insert inside a single mutation**. Convex mutations are transactional and serializable, so this is race-safe.
+- **Categories** are stored as slugs: `power-tools`, `hand-tools`, `garden`, `kitchen`,
+  `camping`, `cleaning`, `other`. **Conditions**: `new`, `good`, `fair`, `worn`. Both lists live
+  in `convex/lib/validators.ts`; the frontend's labels are type-checked against them.
+- **Text is cleaned on the server** before it is stored: whitespace trimmed and collapsed (line
+  breaks kept in descriptions, at most one blank line in a row), control characters refused,
+  lengths counted in characters. Names 2–80, descriptions 1–500, removal reasons 3–200.
+- **Listings are never hard-deleted** (decision record 0003). Removing one sets
+  `status: "removed"`, `listed: false` and who, when and why, so past requests and loans keep
+  pointing at a real tool.
+- **Every list reads through an index and pages with Convex's cursor pagination**; none scans a
+  table. `listed` exists so "everything except removed" is an index read that comes back newest
+  first; a range over `status` would sort on-loan tools before available ones.
+- **The outbox payload's shape is part of the schema**, so a notification can't carry more than
+  the email needs.
