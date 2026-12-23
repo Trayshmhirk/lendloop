@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Plus, Wrench } from "lucide-react";
+import { Plus } from "lucide-react";
 import { TrustedBadge } from "@/components/trusted-badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
@@ -108,7 +108,6 @@ export default function DesignCheckPage() {
       <section className="space-y-4">
         <h2 className="text-h2">Empty state and skeleton</h2>
         <EmptyState
-          icon={Wrench}
           title="No tools here yet."
           description="When neighbours list tools, they'll hang here."
           action={<Button icon={<Plus aria-hidden />}>List a tool</Button>}

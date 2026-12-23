@@ -7,7 +7,6 @@ import { ChevronLeft } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { ToolView } from "@/convex/tools";
 import { ListErrorBoundary } from "@/components/list-error";
-import { PageHeader } from "@/components/site/page-header";
 import { LoadingFallback, Skeleton } from "@/components/skeletons";
 import { TrustedBadge } from "@/components/trusted-badge";
 import { RequestDialog } from "@/components/tools/request-dialog";
@@ -45,40 +44,60 @@ function LiveDetail({ toolId, initial }: { toolId: string; initial: ToolView | n
   if (!tool) return <DetailSkeleton />;
   const requested = !!pendingToolIds?.includes(tool._id);
 
+  const lenderName = tool.isMine ? "You" : tool.lender.firstName;
+
   return (
     <div className="mt-4">
-      <PageHeader title={tool.name} description={categoryBySlug(tool.category).label} />
+      <div className="mb-6 flex flex-wrap items-center gap-3 lg:mb-8">
+        <h1 className="text-[1.625rem] leading-[1.15] font-[650] lg:text-h1">{tool.name}</h1>
+        <Chip>{categoryBySlug(tool.category).label}</Chip>
+      </div>
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,22rem)_1fr]">
-        <div className="pegboard rounded-panel p-4 sm:p-5">
+        <div className="pegboard rounded-panel border border-line p-4 sm:p-6">
           {/* The action lives beside it, as this page's one primary button. */}
           <ToolCard tool={tool} linkName={false} headingLevel={2} />
         </div>
 
         <section
           aria-labelledby="about-title"
-          className="rounded-panel border border-line bg-surface p-5 sm:p-6"
+          className="overflow-hidden rounded-panel border border-line bg-surface"
         >
-          <h2 id="about-title" className="text-h2">
-            About this tool
-          </h2>
-          <p className="mt-2 max-w-[65ch] whitespace-pre-line">{tool.description}</p>
-
-          <dl className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[auto_1fr]">
-            <dt className="text-sm font-bold text-ink-muted">Condition</dt>
-            <dd>{conditionLabel(tool.condition)}</dd>
-            <dt className="text-sm font-bold text-ink-muted">Lender</dt>
-            <dd className="flex flex-wrap items-center gap-2">
-              {tool.isMine ? "You" : tool.lender.firstName}
+          <div className="border-b border-line px-5 py-4 sm:px-6 sm:py-5">
+            <p className="text-sm font-bold text-ink-muted">Lent by</p>
+            <p className="mt-0.5 flex flex-wrap items-center gap-2.5">
+              <span className="font-display text-xl font-bold">{lenderName}</span>
               {tool.lender.isTrusted ? <TrustedBadge /> : null}
-            </dd>
-          </dl>
+            </p>
+          </div>
 
-          <div className="mt-6 border-t border-line pt-5">
+          <div className="space-y-4 px-5 py-5 sm:px-6">
+            <div className="flex flex-wrap gap-2">
+              <Chip>{conditionLabel(tool.condition)}</Chip>
+              <Chip>{categoryBySlug(tool.category).label}</Chip>
+            </div>
+            <div>
+              <h2 id="about-title" className="text-h2">
+                About this tool
+              </h2>
+              <p className="mt-2 max-w-[65ch] whitespace-pre-line">{tool.description}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line bg-paper px-5 py-4 sm:px-6">
             <NextStep tool={tool} requested={requested} />
           </div>
         </section>
       </div>
     </div>
+  );
+}
+
+/** A small, square-cornered label for a fact about the tool. */
+function Chip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex h-7 items-center rounded-tag border border-line bg-paper px-3 text-sm font-bold text-ink">
+      {children}
+    </span>
   );
 }
 
@@ -119,7 +138,14 @@ function NextStep({ tool, requested }: { tool: ToolView; requested: boolean }) {
       </p>
     );
   }
-  return <RequestDialog tool={tool} primary />;
+  return (
+    <>
+      <p className="text-ink-muted">
+        {tool.lender.firstName} decides, and you&apos;ll get an email either way.
+      </p>
+      <RequestDialog tool={tool} primary />
+    </>
+  );
 }
 
 export function DetailSkeleton() {

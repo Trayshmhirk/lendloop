@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
+import { Clock } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { loanDatesProblem, MAX_LOAN_DAYS } from "@/convex/lib/dates";
@@ -21,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { describedBy, Field, FormError, SlowNotice } from "@/components/tools/field";
 import { OFFLINE_MESSAGE, useOffline } from "@/hooks/use-connection";
 import { errorMessage } from "@/lib/app-error";
-import { dateInputToUtc, localTodayInput } from "@/lib/dates";
+import { dateInputToUtc, daysInclusive, formatDay, localTodayInput } from "@/lib/dates";
 
 const NOTE_MAX = 200;
 
@@ -99,6 +100,7 @@ export function RequestDialog({
   }
 
   const today = localTodayInput();
+  const chosen = chosenDates(from, until);
   const datesProps = describedBy("request-dates", { helper: true, error: datesError });
 
   return (
@@ -157,9 +159,23 @@ export function RequestDialog({
                 />
               </Field>
             </div>
-            <p id="request-dates-helper" className="text-sm text-ink-muted">
-              Up to {MAX_LOAN_DAYS} days, counting both.
-            </p>
+            {chosen ? (
+              // As soon as both dates are valid, say what they add up to.
+              <p
+                id="request-dates-helper"
+                className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-control bg-shed-tint px-3 py-2.5 font-bold text-shed"
+              >
+                <Clock size={18} strokeWidth={2} aria-hidden />
+                {chosen.days} {chosen.days === 1 ? "day" : "days"}, back on {formatDay(chosen.end)}
+                <span className="ml-auto text-sm font-normal text-ink-muted">
+                  Up to {MAX_LOAN_DAYS} days
+                </span>
+              </p>
+            ) : (
+              <p id="request-dates-helper" className="text-sm text-ink-muted">
+                Up to {MAX_LOAN_DAYS} days, counting both.
+              </p>
+            )}
             {datesError ? (
               <p id="request-dates-error" role="alert" className="text-sm text-danger">
                 {datesError}
@@ -199,4 +215,12 @@ export function RequestDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+/** Both dates, when they're filled in and within the rules: their length and the return day. */
+function chosenDates(from: string, until: string) {
+  const start = dateInputToUtc(from);
+  const end = dateInputToUtc(until);
+  if (start === null || end === null || loanDatesProblem(start, end, Date.now())) return null;
+  return { end, days: daysInclusive(start, end) };
 }

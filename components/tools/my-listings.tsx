@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { MoreHorizontal, Pencil, Tag, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { MyToolView } from "@/convex/tools";
 import { EmptyState } from "@/components/empty-state";
@@ -222,7 +222,6 @@ function NoListings({ show }: { show: Show }) {
   if (show === "on_loan") {
     return (
       <EmptyState
-        icon={Tag}
         title="Nothing of yours is on loan right now."
         description="When you approve a request, the tool shows up here until it's returned."
       />
@@ -231,7 +230,6 @@ function NoListings({ show }: { show: Show }) {
   if (show === "available") {
     return (
       <EmptyState
-        icon={Tag}
         title="Everything you've listed is out on loan."
         description="Tools come back here once you mark them as returned."
       />
@@ -239,7 +237,6 @@ function NoListings({ show }: { show: Show }) {
   }
   return (
     <EmptyState
-      icon={Tag}
       title="You haven't listed anything yet."
       description="Lend a tool you don't use every day."
       action={<ListingFormDialog trigger={<Button>List a tool</Button>} />}
