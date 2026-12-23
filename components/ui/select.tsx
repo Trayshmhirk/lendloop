@@ -6,7 +6,7 @@ import { Select as SelectPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { fieldClasses } from "@/components/ui/input";
 
-// Category and condition pickers (§7): a Radix Select styled as a 44px field, its list in a
+// Category and condition pickers: a Radix Select styled as a 44px field, its list in a
 // surface panel with the dialog shadow. Keyboard: arrows, type-ahead, Enter, Esc.
 function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
   return <SelectPrimitive.Root data-slot="select" {...props} />;

@@ -5,7 +5,7 @@ import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 
 // Ink tooltips on hover and keyboard focus. Disabled buttons don't receive focus, so wrap them
-// in a focusable span when the tooltip carries the reason (§8.3).
+// in a focusable span when the tooltip carries the reason.
 function TooltipProvider({
   delayDuration = 200,
   ...props

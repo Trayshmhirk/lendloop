@@ -9,7 +9,7 @@ import { boundedPage } from "./lib/paging";
 
 /*
  * Loans. The lender marks a loan returned; an admin may too, for a lender who has gone quiet
- * (decision D10), and the record keeps who did it.
+ *, and the record keeps who did it.
  */
 
 /** The tool came back: the loan closes and the tool is available again, unless it was removed. */

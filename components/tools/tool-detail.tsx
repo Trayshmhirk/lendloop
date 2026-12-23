@@ -16,7 +16,7 @@ import { categoryBySlug } from "@/lib/categories";
 import { conditionLabel } from "@/lib/conditions";
 
 /**
- * A tool's own page (D16): the tag, plus the description that doesn't fit on it. Rendered from
+ * A tool's own page: the tag, plus the description that doesn't fit on it. Rendered from
  * the server's read first, then live, so a status change (borrowed, removed) shows at once.
  */
 export function ToolDetail({ toolId, initial }: { toolId: string; initial: ToolView | null }) {

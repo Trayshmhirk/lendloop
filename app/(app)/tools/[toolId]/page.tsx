@@ -27,7 +27,7 @@ export default function ToolPage({ params }: PageProps<"/tools/[toolId]">) {
 async function Detail({ params }: Pick<PageProps<"/tools/[toolId]">, "params">) {
   const { toolId } = await params;
   const tool = await readTool(toolId);
-  // Removed, never existed or a mistyped link: the same page, so nothing is confirmed (§8.6).
+  // Removed, never existed or a mistyped link: the same page, so nothing is confirmed.
   if ("error" in tool && tool.error === "NOT_FOUND") notFound();
   return <ToolDetail toolId={toolId} initial={"data" in tool ? tool.data : null} />;
 }

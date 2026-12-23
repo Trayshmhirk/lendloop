@@ -7,7 +7,7 @@ import { errorCode, type AppErrorCode } from "@/lib/app-error";
 
 /*
  * Reads Convex as the signed-in visitor during server rendering, so a page's first paint has
- * its data (decision D15). Convex checks the same Clerk token the browser would send; nothing
+ * its data. Convex checks the same Clerk token the browser would send; nothing
  * here is trusted more than a browser call. The live client query takes over after hydration.
  */
 

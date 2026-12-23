@@ -15,12 +15,12 @@ type ToolTagProps = {
 };
 
 /**
- * The signature element (design system §6): a manila loan tag with a notched corner, a punched
+ * The signature element: a manila loan tag with a notched corner, a punched
  * hole, a string loop and a perforated footer. Pure CSS and one decorative SVG, no images.
  *
  * When the name is a link marked `data-tag-link`, that link stretches over the whole tag (one
  * link, one tab stop), so anywhere on the tag opens the tool; the footer's action sits above it
- * and works on its own. Hover lifts the tag; it never rotates, so its lines stay crisp (D20).
+ * and works on its own. Hover lifts the tag; it never rotates, so its lines stay crisp.
  * It is an <article> so a grid of tags reads as a list of items to assistive technology.
  */
 export function ToolTag({

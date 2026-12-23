@@ -129,7 +129,7 @@ function IncomingSection({
   );
 }
 
-/** Rows still in this section once optimistic changes apply (they leave at once, §11). */
+/** Rows still in this section once optimistic changes apply (they leave at once). */
 function belongsIn(section: Section, request: RequestView) {
   if (section === "waiting") return request.status === "pending";
   if (section === "on_loan") return request.loan?.status === "active";

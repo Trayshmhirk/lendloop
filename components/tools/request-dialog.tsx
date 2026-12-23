@@ -26,7 +26,7 @@ import { dateInputToUtc, localTodayInput } from "@/lib/dates";
 const NOTE_MAX = 200;
 
 /**
- * "Request to borrow" and its dialog (§8.2): From and Until as native date inputs, an optional
+ * "Request to borrow" and its dialog: From and Until as native date inputs, an optional
  * note. Dates are checked with the server's own rules on blur and on submit; a refusal from the
  * server shows in the form and keeps what was typed. The tag shows "Requested" at once.
  */

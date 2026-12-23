@@ -5,7 +5,7 @@ import { Tabs as TabsPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 
 /*
- * Tabs for Requests (§8.4): an underlined row, the active tab in shed green with a 2px bar, like
+ * Tabs for Requests: an underlined row, the active tab in shed green with a 2px bar, like
  * the desktop nav. Radix gives the tablist roles, arrow keys between tabs and one tab stop.
  */
 function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Root>) {

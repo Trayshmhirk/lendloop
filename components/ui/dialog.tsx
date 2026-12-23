@@ -6,10 +6,10 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 
 /*
- * Dialogs and sheets per the design system §7: a centred dialog from 640px (480px wide, 560px
+ * Dialogs and sheets: a centred dialog from 640px (480px wide, 560px
  * for forms), a bottom sheet with a handle below it. One component, so every form behaves the
  * same way at every width. Radix traps focus, closes on Esc and returns focus to the trigger.
- * Reduced motion: the sheet only fades (§11).
+ * Reduced motion: the sheet only fades.
  */
 
 function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {

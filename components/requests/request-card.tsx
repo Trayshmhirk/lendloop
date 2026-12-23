@@ -15,7 +15,7 @@ export function requestStatus(request: RequestView): Status {
 }
 
 /**
- * One request as a row card (§8.4): a flat panel, not a tag (manila is only for tools). The
+ * One request as a row card: a flat panel, not a tag (manila is only for tools). The
  * lender sees who asked and their note; the borrower sees whom they asked. First names only.
  */
 export function RequestCard({

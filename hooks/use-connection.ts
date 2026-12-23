@@ -15,7 +15,7 @@ function subscribeToNetwork(onChange: () => void) {
 }
 
 /**
- * Whether LendLoop has lost its connection (decision D26): the browser says it's offline (it
+ * Whether LendLoop has lost its connection: the browser says it's offline (it
  * knows at once), or Convex has lost its socket (which it only notices when heartbeats stop,
  * since an open socket isn't closed by going offline). Only after `graceMs`, so a brief blip
  * doesn't flash anything.

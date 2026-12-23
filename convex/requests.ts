@@ -13,7 +13,7 @@ import { cleanText } from "./lib/validators";
 
 /*
  * Borrow requests. The borrower asks and may cancel while it's pending; only the lender
- * approves or declines (decision D10). Every change re-reads the current status inside the
+ * approves or declines. Every change re-reads the current status inside the
  * mutation, so a double click or a stale screen is refused instead of acting twice, and every
  * change queues its notification in the same transaction.
  */

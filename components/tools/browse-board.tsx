@@ -28,7 +28,7 @@ import { CATEGORIES, categoryBySlug } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 
 /**
- * Browse (§8.2). The filter is read from the URL and written back with `replaceState`, so it
+ * Browse. The filter is read from the URL and written back with `replaceState`, so it
  * survives a refresh and can be shared, without a server round trip. The first page arrives
  * rendered from the server (`initial`); the live query takes over once it has loaded.
  */

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-// One <h1> per page, with the page's primary action beside it on wide screens (§5).
+// One <h1> per page, with the page's primary action beside it on wide screens.
 export function PageHeader({
   title,
   description,

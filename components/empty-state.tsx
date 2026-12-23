@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-// Design system §7: left-aligned in a dashed panel, one icon, one heading, one sentence, one action.
+// An empty state: left-aligned in a dashed panel, one icon, one heading, one sentence, one action.
 export function EmptyState({
   icon: Icon,
   title,

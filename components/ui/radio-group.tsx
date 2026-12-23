@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /*
  * Single-choice groups. Radix gives `role="radiogroup"`, one tab stop and arrow keys between
- * items (§10). `RadioGroupChip` is the filter chip from §7: surface with a line-strong border,
+ * items. `RadioGroupChip` is the filter chip: surface with a line-strong border,
  * or shed tint with a check when selected.
  */
 function RadioGroup({

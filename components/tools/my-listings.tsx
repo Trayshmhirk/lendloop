@@ -37,7 +37,7 @@ const SHOW_OPTIONS: { value: Show; label: string }[] = [
 ];
 
 /**
- * My listings (§8.3): your tools, who has each one on loan, and Edit or Delete. The filter
+ * My listings: your tools, who has each one on loan, and Edit or Delete. The filter
  * lives in the URL (`?show=on_loan`) like Browse's, changed without a reload.
  */
 export function MyListings({ initial }: { initial: InitialPage }) {
@@ -180,7 +180,7 @@ function MyToolCard({ tool }: { tool: MyToolView }) {
 }
 
 /**
- * A disabled control that still explains itself (§8.3). Disabled buttons can't take focus, so
+ * A disabled control that still explains itself. Disabled buttons can't take focus, so
  * the tooltip hangs on a focusable wrapper and the reason is also in its accessible name.
  */
 function DisabledWithReason({

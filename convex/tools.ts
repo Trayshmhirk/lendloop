@@ -125,7 +125,7 @@ export const listAll = query({
   },
 });
 
-/** One of the caller's own tools, with who has it while it's on loan (§8.3). */
+/** One of the caller's own tools, with who has it while it's on loan. */
 export type MyToolView = ToolView & {
   loan: { borrowerFirstName: string; dueDate: number; overdue: boolean } | null;
 };

@@ -9,9 +9,9 @@ import { categoryBySlug } from "@/lib/categories";
 import { conditionLabel } from "@/lib/conditions";
 
 /**
- * A tool as a signed-in neighbour sees it (§6.1): name, category, condition, the lender's
+ * A tool as a signed-in neighbour sees it: name, category, condition, the lender's
  * first name and trusted badge, then the status and one action below the perforation. The
- * whole tag opens the tool's page (D21): the name's link stretches over it, and the name
+ * whole tag opens the tool's page: the name's link stretches over it, and the name
  * underlines while the pointer is anywhere on the tag. `details` replaces the lender line where
  * the page says something more useful (My listings: who has it).
  */

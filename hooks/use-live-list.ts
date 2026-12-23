@@ -5,7 +5,7 @@ import { useConvexAuth, usePaginatedQuery } from "convex/react";
 import type { PaginatedQueryArgs, PaginatedQueryItem, PaginatedQueryReference } from "convex/react";
 
 /*
- * A live, paged list that never goes blank and never steps back in time (decision D24):
+ * A live, paged list that never goes blank and never steps back in time:
  * - it starts as soon as Convex has the session (no wait for the account row first);
  * - the page the server rendered stands in only until the first live answer; after that the
  *   list shows what it last loaded live, so it can't fall back to an older snapshot;
