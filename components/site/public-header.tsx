@@ -1,4 +1,4 @@
-import { LandingAuthAction } from "@/components/site/landing-auth-action";
+import { HeaderActions } from "@/components/site/landing-auth-action";
 import { Logo } from "@/components/site/logo";
 
 const SECTIONS = [
@@ -28,8 +28,7 @@ export function PublicHeader() {
             </ul>
           </nav>
         </div>
-        <LandingAuthAction variant="secondary" compact className="sm:hidden" />
-        <LandingAuthAction variant="secondary" className="hidden sm:inline-flex" />
+        <HeaderActions />
       </div>
     </header>
   );

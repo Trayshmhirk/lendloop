@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
@@ -41,7 +42,25 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
+/*
+ * Clerk names this app's session cookies with a suffix derived from its publishable key
+ * (`__client_uat_<suffix>`), so apps sharing a host (every port on localhost shares cookies)
+ * don't read each other's. The landing page checks only this app's cookie; computing the suffix
+ * here, the way Clerk does (SHA-1, URL-safe base64, 8 characters), keeps Clerk off that page.
+ */
+function clerkCookieSuffix() {
+  const key = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
+  if (!key) return "";
+  return createHash("sha1")
+    .update(key)
+    .digest("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .slice(0, 8);
+}
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_CLERK_COOKIE_SUFFIX: clerkCookieSuffix() },
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
