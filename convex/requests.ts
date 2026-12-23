@@ -338,3 +338,21 @@ export const myPendingToolIds = query({
     return [...new Set(pending.map((request) => request.toolId))];
   },
 });
+
+const WAITING_COUNT_CAP = 99;
+
+/**
+ * How many requests on the caller's tools are waiting for an answer, for the count beside
+ * Requests in the nav. Reads at most 100 rows through the index; the nav shows "99+" above that.
+ */
+export const waitingCount = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const waiting = await ctx.db
+      .query("requests")
+      .withIndex("by_lender_status", (q) => q.eq("lenderId", user._id).eq("status", "pending"))
+      .take(WAITING_COUNT_CAP + 1);
+    return waiting.length;
+  },
+});

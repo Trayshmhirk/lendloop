@@ -46,7 +46,8 @@ weighed with security and reliability in every plan and every review.
 - **UI**: `docs/design/design-system.md` is binding for every screen and component, and its §14
   Definition of done is part of "done" for every feature. Where it is silent, extend it in the
   same spirit; never fall back to generic dashboard defaults.
-- **UX**: every list has its empty, loading (skeleton shown after 300 ms) and error state.
+- **UX**: every list has its empty, loading (skeleton shown straight away, only when there's
+  nothing to show yet) and error state.
   Approve, decline, cancel and return update instantly and roll back with an error toast if the
   server refuses. Filters and tabs live in the URL. Wording comes from the design system's §12.
   The whole app works by keyboard alone.
@@ -55,8 +56,12 @@ weighed with security and reliability in every plan and every review.
   page, Browse and Requests.
 - **How we meet them**:
   - Server Components by default.
-  - The landing page and Browse render their first tools on the server (Convex `preloadQuery`),
-    so the first paint has data and no spinner, then stay live on the client.
+  - The landing page stays static: its tool list is a cached server read (`"use cache"`, a
+    few minutes), with no Convex client on the page; Clerk loads there only for a signed-in
+    visitor, after the page is shown.
+  - Signed-in pages render their first data on the server with the visitor's token
+    (`fetchQuery`), so the first paint has data and no spinner, then go live on the client.
+    Lists keep their current rows while new ones load; skeletons only when there's nothing.
   - No images: tags are pure CSS. Fonts through `next/font`, the two typefaces only.
   - Motion is CSS only: no animation library, nothing animates on page load.
   - Heavy client code loads only on the routes that need it.
@@ -222,8 +227,9 @@ not in `.gitignore`.
 - Log event IDs and reasons, never payloads, emails or secrets.
 - No secrets in code or exported n8n workflows: Convex env vars and `.env.n8n` only. Search the
   exported JSON before committing it.
-- Dates are whole days, stored as epoch milliseconds at the start of the day in UTC; shown in
-  the user's local time.
+- Loan dates are whole days, stored as epoch milliseconds at the start of the day in UTC, and
+  formatted in UTC so a day never shifts; moments (when something happened) are shown in the
+  user's local time.
 - File names are `kebab-case`; components are named exports in PascalCase. Inside `convex/`,
   Convex allows only letters, digits, underscores and periods in file names, so use `snake_case`.
 

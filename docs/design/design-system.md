@@ -164,6 +164,8 @@ Mobile (<1024px): a top bar with the logo and avatar, and a **bottom tab bar** w
 
 The active nav item uses `shed` text plus a 2px `shed` underline (desktop) or a filled icon (mobile).
 
+**Account menu:** the `[Avatar]` is the neighbour's first initial in a `shed` circle (no image). It opens a menu: "Signed in as {Name}", My listings, Requests, Sign out. It's built from Clerk's hooks rather than Clerk's prebuilt avatar, so these pages don't load Clerk's UI bundle.
+
 **Primary action:** "List a tool" sits in the page header on desktop. On mobile it's a full-width button at the top of _My listings_, plus a compact button in the Browse header. No floating action button.
 
 ---
@@ -200,8 +202,9 @@ The arrow in the sketch marks where the button sits. The button text itself is j
 
 ### 6.3 Interaction
 
-- The whole tag is **not** one giant link. The tool name is a link (opens the detail), and the action is a real button. Both get visible focus.
-- Hover (pointer devices only): the tag tilts `rotate(-0.6deg)` and lifts 2px over 150ms, like a tag swinging on its hook. Under `prefers-reduced-motion`, only the shadow changes.
+- **The whole tag opens the tool's page.** The tool name is the one link, stretched over the tag with a pseudo-element, so the tag is a single tab stop and screen readers hear one link named after the tool. The action in the footer is a real button (or link) layered above it and works on its own.
+- Hover (pointer devices only): the tag lifts 2px over 150ms, its shadow deepens and the name turns `shed` and underlines, so it reads as clickable anywhere. It never rotates: rotated dashed and 1px lines render jagged. Keyboard focus draws the focus ring around the whole tag. Under `prefers-reduced-motion`, only the shadow changes.
+- Under the perforation, the footer always says what you can do next: **Request to borrow**, **Requested** (links to your sent requests), **Manage** on your own listing (links to My listings), or nothing while it's on loan.
 
 ### 6.4 The tag grid ("pegboard")
 
@@ -224,7 +227,7 @@ Build on **shadcn/ui** (Radix primitives) for accessible behaviour, restyled wit
 | ------------ | ------------------------------------------------ | ------------------------------------------------------------------- |
 | Primary      | `shed` fill, white text, `shed-dark` on hover    | One per view: "List a tool", "Request to borrow", "Approve"         |
 | Secondary    | `surface` fill, `line-strong` border, `ink` text | "Cancel", "Edit", "Decline"                                         |
-| Ghost / text | No border, `shed` text, underline on hover       | In-tag actions, "View details"                                      |
+| Ghost / text | No border, `shed` text, always underlined        | In-tag actions, "View details"                                      |
 | Danger       | `#B3372B` fill, white text                       | "Delete listing", "Remove listing" (always behind a confirm dialog) |
 
 Height 44px (40px dense in tables), padding 16px, 8px radius, Atkinson 700 15px. Loading state: a spinner replaces the leading icon, the label stays the same, and the button is `aria-busy`. Don't add a "→" glyph to button text.
@@ -291,7 +294,12 @@ Left-aligned inside a dashed-border panel (12px radius): a 40px lucide icon in `
 
 ### Loading
 
-Skeletons that match the final shape (tag-shaped skeletons in the grid, row skeletons in tables), in a flat `#E7ECEA` with no shimmer animation. Show them only after 300ms, to avoid flashing.
+Skeletons that match the final shape (tag-shaped skeletons in the grid, row skeletons in tables), in a flat `#E7ECEA` with no shimmer animation, shown straight away: a blank gap before them reads as broken.
+
+- Pages render their first data on the server, so arriving on a page shows content, not a skeleton.
+- A list never empties while it loads something new: changing a filter keeps the current items on screen, faded and marked busy, until the new ones arrive.
+- Skeletons appear only when there is nothing at all to show yet.
+- **Offline:** a slim amber bar under the header after 2 seconds without a connection ("You're offline. LendLoop reconnects by itself; nothing is sent until then."). Forms refuse to send while offline and say so; a send still unanswered after 10 seconds says "Still sending…". When the connection returns, the session is restored without a reload.
 
 ---
 
@@ -347,8 +355,15 @@ that sits empty.
 - **Sections** alternate `paper` and `surface` with a 1px `line` between them; section titles
   are 2rem at desktop (1.625rem on phones). `paper-deep` (`#E9EEEA`) is reserved for showcase
   panels so they stand apart from both.
-- **Performance:** fully static. No auth SDK or Convex client, and links into the signed-in area
-  don't prefetch, so their code never reaches this page.
+- **Signed in or not:** the page reads only this app's Clerk session cookie
+  (`__client_uat_<suffix>`, never another app's on the same host) to word its actions. Signed
+  out: **Sign in** (header), **Sign in to borrow** (hero and tags), **Sign in to lend** (closing
+  band); each goes to its page through sign-in. Signed in: **Browse tools** and the Clerk avatar
+  menu in the header, **Browse tools** in the hero, **Request to borrow** on tags, **List a
+  tool** in the closing band.
+- **Performance:** fully static. No Convex client, and Clerk loads only for a visitor who is
+  signed in, after the page is shown (for the avatar). Links into the signed-in area don't
+  prefetch, so their code never reaches a first or signed-out visit.
 
 ### 8.2 Browse (`/tools`)
 
@@ -360,16 +375,23 @@ that sits empty.
 ```
 
 - Tags show name, category, condition, lender first name (+ trusted badge), status and the action.
+- Filters live in the URL: `?category=garden` and `?show=all` (the default, "Available only",
+  stays out of the URL). They change instantly, without reloading the page.
+- The first 24 tools render on the server; "Show more tools" loads the next 24.
 - Your own tools appear with a "Your listing" note instead of a Request button.
+- The tool's name opens its page (`/tools/<id>`): the tag beside an "About this tool" panel
+  with the description, condition and lender, and the page's one primary button, "Request to
+  borrow" (or why you can't: your listing, on loan, already requested).
 - **Request flow:** "Request to borrow" opens a dialog or sheet with the tool name, From/Until dates, and an optional short note → [Send request] → toast "Request sent. Ada will get an email." → the tag shows "Requested" for you.
 
 ### 8.3 My listings (`/my/listings`)
 
 - The same pegboard grid, showing only your tools, each with Edit (secondary) and a ⋯ menu containing "Delete listing".
+- Filter chips **All / Available / On loan**, kept in the URL (`?show=on_loan`), each with its own empty state.
 - A tool on loan shows who has it and the due date ("With Tunde until 20 Dec"). Edit and Delete are disabled, with the reason in a tooltip: "You can edit this after it's returned."
 - "List a tool" opens a form (a sheet on mobile, a dialog on desktop): Name, Category, Condition, Description.
 
-### 8.4 Requests (`/my/requests` and `/my/incoming`)
+### 8.4 Requests (`/requests`)
 
 One **Requests** page with two tabs: **Incoming** (requests on my tools) and **Sent** (requests I've made). Keep it in the URL as `?tab=incoming`.
 
@@ -384,7 +406,9 @@ Each request is a **row card**: a flat panel with a 1px border, _not_ a manila t
  └───────────────────────────────────────────────────────┘
 ```
 
-- **Incoming** is split into "Waiting for you", "On loan" (with [Mark as returned]) and "Past".
+- **Incoming** is split into "Waiting for you", "On loan" (with [Mark as returned]) and "Past", each paging on its own with "Show more".
+- The number of requests waiting for you shows beside **Requests** in the nav (desktop and the bottom tab bar) and on the Incoming tab, so lenders see new requests from any page.
+- The tool name on each row links to the tool's page.
 - **Sent** shows the status, dates, the loan's due date and the activity timeline (expandable).
 - **Overdue** loans get an Overdue badge plus a line: "Due back 3 days ago. A reminder was sent this morning."
 - Approve and decline respond instantly (optimistic UI) and roll back with an error toast if the server rejects them.
@@ -438,7 +462,7 @@ Each request is a **row card**: a flat panel with a 1px border, _not_ a manila t
 
 | Moment                   | Motion                                                                        | Duration / easing                    |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------------------------------ |
-| Tag hover (pointer only) | Tilt −0.6°, lift 2px                                                          | 150ms ease-out                       |
+| Tag hover (pointer only) | Lift 2px, deeper shadow (no rotation)                                         | 150ms ease-out                       |
 | Dialog open              | Fade + scale from 0.98                                                        | 180ms ease-out                       |
 | Bottom sheet             | Slide up                                                                      | 220ms cubic-bezier(0.2, 0.8, 0.2, 1) |
 | Approve / decline        | The badge cross-fades to its new status, and the row moves to its new section | 200ms                                |

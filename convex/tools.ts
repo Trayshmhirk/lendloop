@@ -4,6 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { requireAdmin, requireToolOwner, requireUser } from "./lib/auth";
 import { appError } from "./lib/errors";
+import { isOverdue } from "./lib/dates";
 import { declinePendingRequests } from "./lib/lifecycle";
 import { boundedPage } from "./lib/paging";
 import { enforceRateLimit } from "./lib/rate_limits";
@@ -22,7 +23,8 @@ import {
  * change their own tools, and admins may only remove (with a reason).
  */
 
-const PUBLIC_LIMIT = 24;
+// The landing page shows one or two rows; anything more would only make more of the board public.
+const PUBLIC_LIMIT = 8;
 
 /** A tool as a signed-in neighbour sees it: no emails, the lender by first name only. */
 export type ToolView = {
@@ -123,26 +125,69 @@ export const listAll = query({
   },
 });
 
-/** My listings: the caller's tools that aren't removed, a page at a time. */
+/** One of the caller's own tools, with who has it while it's on loan (§8.3). */
+export type MyToolView = ToolView & {
+  loan: { borrowerFirstName: string; dueDate: number; overdue: boolean } | null;
+};
+
+/**
+ * My listings: the caller's tools that aren't removed, a page at a time, optionally only those
+ * available or only those on loan. Each choice reads its own index.
+ */
 export const listMine = query({
-  args: { paginationOpts: paginationOptsValidator },
-  handler: async (ctx, { paginationOpts }) => {
+  args: {
+    paginationOpts: paginationOptsValidator,
+    show: v.optional(v.union(v.literal("available"), v.literal("on_loan"))),
+  },
+  handler: async (ctx, { paginationOpts, show }) => {
     const user = await requireUser(ctx);
-    const result = await ctx.db
-      .query("tools")
-      .withIndex("by_owner_listed", (q) => q.eq("ownerId", user._id).eq("listed", true))
+    const tools = ctx.db.query("tools");
+    const result = await (
+      show
+        ? tools.withIndex("by_owner_status", (q) => q.eq("ownerId", user._id).eq("status", show))
+        : tools.withIndex("by_owner_listed", (q) => q.eq("ownerId", user._id).eq("listed", true))
+    )
       .order("desc")
       .paginate(boundedPage(paginationOpts));
-    return { ...result, page: await toViews(ctx, result.page, user._id) };
+
+    const now = Date.now();
+    const views = await toViews(ctx, result.page, user._id);
+    const page: MyToolView[] = [];
+    for (const view of views) {
+      // One index read per tool that is actually on loan.
+      const loan =
+        view.status === "on_loan"
+          ? await ctx.db
+              .query("loans")
+              .withIndex("by_tool_status", (q) => q.eq("toolId", view._id).eq("status", "active"))
+              .first()
+          : null;
+      const borrower = loan ? await ctx.db.get(loan.borrowerId) : null;
+      page.push({
+        ...view,
+        loan: loan
+          ? {
+              borrowerFirstName: borrower?.firstName ?? "A neighbour",
+              dueDate: loan.dueDate,
+              overdue: isOverdue(loan, now),
+            }
+          : null,
+      });
+    }
+    return { ...result, page };
   },
 });
 
-/** One tool. Removed tools are not found, except for admins. */
+/**
+ * One tool. Removed tools are not found, except for admins. The id comes from a URL, so it is
+ * taken as text and checked here: a mistyped link is "not found", not a validation error.
+ */
 export const get = query({
-  args: { toolId: v.id("tools") },
-  handler: async (ctx, { toolId }) => {
+  args: { toolId: v.string() },
+  handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    const tool = await ctx.db.get(toolId);
+    const toolId = ctx.db.normalizeId("tools", args.toolId);
+    const tool = toolId ? await ctx.db.get(toolId) : null;
     if (!tool || (tool.status === "removed" && user.role !== "admin")) {
       throw appError("NOT_FOUND", "That tool isn't on the board anymore.");
     }

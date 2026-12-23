@@ -17,7 +17,7 @@ How LendLoop is structured and why. Read [the PRD](../product/prd.md) first for 
 
 > Library APIs change. Before implementing each piece, check the current official docs. Don't rely on memory or older tutorials. The design below doesn't depend on any one version.
 
-## System overview
+## How the pieces fit
 
 ```txt
                      ┌──────────────────────────┐
@@ -47,7 +47,7 @@ How LendLoop is structured and why. Read [the PRD](../product/prd.md) first for 
                      (local SMTP catcher, inbox at :8025)
 ```
 
-**Principles**
+### Principles
 
 - **Convex is the single source of truth** for data _and_ authorization. The Next.js UI hides things for convenience only.
 - **Least data everywhere:** public queries, webhook payloads and HTTP responses carry only the fields they need.
@@ -58,13 +58,14 @@ How LendLoop is structured and why. Read [the PRD](../product/prd.md) first for 
 ```txt
 lendloop/
 ├── app/                        # Next.js App Router
-│   ├── page.tsx                # Public landing: tagline + available tools
-│   ├── tools/page.tsx          # All tools, category filter
-│   ├── my/listings/page.tsx
-│   ├── my/requests/page.tsx
-│   ├── my/incoming/page.tsx
-│   ├── admin/page.tsx
-│   └── layout.tsx              # ClerkProvider + ConvexProviderWithClerk
+│   ├── (public)/page.tsx       # Public landing: static, cached list of available tools
+│   ├── (app)/                  # Signed-in area; its layout holds Clerk + Convex providers
+│   │   ├── tools/page.tsx      # Browse: category and availability filters in the URL
+│   │   ├── tools/[toolId]/     # A tool's page: description and the request button
+│   │   ├── my/listings/        # Your tools: list, edit, delete
+│   │   ├── requests/           # Incoming and Sent (?tab=)
+│   │   └── admin/
+│   └── (auth)/                 # Clerk sign-in and sign-up
 ├── components/
 ├── lib/                        # client-side helpers (formatting, constants)
 ├── proxy.ts                    # Clerk route protection (Next.js 16 name for middleware)

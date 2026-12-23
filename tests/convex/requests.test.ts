@@ -403,3 +403,19 @@ describe("reading requests", () => {
     expect(await tunde.as.query(api.requests.myPendingToolIds, {})).toEqual([toolId]);
   });
 });
+
+describe("requests.waitingCount", () => {
+  it("counts only pending requests on the caller's own tools", async () => {
+    const t = setup();
+    const { ada, tunde, bisi, toolId } = await neighbourhood(t);
+    await expectAppError(t.query(api.requests.waitingCount, {}), "UNAUTHENTICATED");
+
+    await tunde.as.mutation(api.requests.create, { toolId, ...dates(1) });
+    const second = await bisi.as.mutation(api.requests.create, { toolId, ...dates(10) });
+    expect(await ada.as.query(api.requests.waitingCount, {})).toBe(2);
+    expect(await tunde.as.query(api.requests.waitingCount, {})).toBe(0);
+
+    await ada.as.mutation(api.requests.decline, { requestId: second });
+    expect(await ada.as.query(api.requests.waitingCount, {})).toBe(1);
+  });
+});

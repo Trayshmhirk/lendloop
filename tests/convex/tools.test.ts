@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { api } from "../../convex/_generated/api";
+import { DAY, startOfUtcDay } from "../../convex/lib/dates";
 import { drill, expectAppError, insertTool, setup, signUp } from "./helpers";
 
 const page = { numItems: 50, cursor: null };
@@ -36,6 +37,18 @@ describe("tools.listPublic", () => {
     expect(tools).toHaveLength(1);
     expect(Object.keys(tools[0]).sort()).toEqual(["_id", "category", "name"]);
     expect(tools[0].name).toBe("Ladder");
+  });
+
+  it("returns at most the 8 newest tools", async () => {
+    const t = setup();
+    const { id: ada } = await signUp(t, "Ada");
+    for (let i = 0; i < 10; i++) {
+      await insertTool(t, ada, { name: `Tool ${i}` });
+    }
+    const tools = await t.query(api.tools.listPublic, {});
+    expect(tools.map((tool) => tool.name)).toEqual(
+      [9, 8, 7, 6, 5, 4, 3, 2].map((i) => `Tool ${i}`),
+    );
   });
 });
 
@@ -237,6 +250,7 @@ describe("reading tools when signed in", () => {
     expect(await names(as.query(api.tools.listAll, { paginationOpts: page }))).toEqual(["Listed"]);
     expect(await names(as.query(api.tools.listMine, { paginationOpts: page }))).toEqual(["Listed"]);
     await expectAppError(as.query(api.tools.get, { toolId: removedId }), "NOT_FOUND");
+    await expectAppError(as.query(api.tools.get, { toolId: "not-a-real-id" }), "NOT_FOUND");
     expect(await admin.query(api.tools.get, { toolId: removedId })).toMatchObject({
       status: "removed",
     });
@@ -305,5 +319,47 @@ describe("reading tools when signed in", () => {
     await insertTool(t, ada);
     const { page: mine } = await as.query(api.tools.listMine, { paginationOpts: page });
     expect(mine[0].isMine).toBe(true);
+  });
+
+  it("shows who has a tool on loan and when it's due, first name only", async () => {
+    const t = setup();
+    const ada = await signUp(t, "Ada");
+    const tunde = await signUp(t, "Tunde");
+    const toolId = await insertTool(t, ada.id, { name: "Lent out" });
+    await insertTool(t, ada.id, { name: "At home" });
+    const startDate = startOfUtcDay(Date.now()) - DAY; // due yesterday, so overdue
+    const requestId = await tunde.as.mutation(api.requests.create, {
+      toolId,
+      startDate,
+      endDate: startDate,
+    });
+    await ada.as.mutation(api.requests.approve, { requestId });
+
+    const { page: mine } = await ada.as.query(api.tools.listMine, { paginationOpts: page });
+    expect(mine.find((tool) => tool.name === "At home")?.loan).toBeNull();
+    expect(mine.find((tool) => tool.name === "Lent out")?.loan).toEqual({
+      borrowerFirstName: "Tunde",
+      dueDate: startDate,
+      overdue: true,
+    });
+    expect(JSON.stringify(mine)).not.toContain("@example.com");
+  });
+
+  it("filters the caller's own listings to available or on loan", async () => {
+    const t = setup();
+    const { id: ada, as } = await signUp(t, "Ada");
+    const { id: tunde } = await signUp(t, "Tunde");
+    await insertTool(t, ada, { name: "Spade" });
+    await insertTool(t, ada, { name: "Ladder", status: "on_loan" });
+    await insertTool(t, ada, { name: "Gone", status: "removed" });
+    await insertTool(t, tunde, { name: "Not mine" });
+
+    const names = async (show?: "available" | "on_loan") =>
+      (await as.query(api.tools.listMine, { paginationOpts: page, show })).page.map(
+        (tool) => tool.name,
+      );
+    expect(await names()).toEqual(["Ladder", "Spade"]);
+    expect(await names("available")).toEqual(["Spade"]);
+    expect(await names("on_loan")).toEqual(["Ladder"]);
   });
 });

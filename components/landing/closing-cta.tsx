@@ -1,6 +1,4 @@
-import Link from "next/link";
-import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
+import { ClosingAction } from "@/components/site/landing-auth-action";
 
 export function ClosingCta() {
   return (
@@ -14,16 +12,7 @@ export function ClosingCta() {
             List it in a minute and help a neighbour finish their weekend job.
           </p>
         </div>
-        <Link
-          href="/my/listings"
-          prefetch={false}
-          className={cn(
-            buttonVariants({ variant: "secondary" }),
-            "border-white focus-visible:outline-white",
-          )}
-        >
-          List your first tool
-        </Link>
+        <ClosingAction className="border-white focus-visible:outline-white" />
       </div>
     </section>
   );
