@@ -48,10 +48,10 @@ export function formatDay(day: number, now = Date.now()): string {
   return (sameUtcYear(day, now) ? dayFormat : dayFormatWithYear).format(day);
 }
 
-/** "22–24 Dec (3 days)", "30 Dec – 2 Jan (4 days)", "24 Dec (1 day)". */
+/** "22–24 Dec · 3 days", "30 Dec – 2 Jan · 4 days", "24 Dec · 1 day". */
 export function formatRange(startDate: number, endDate: number, now = Date.now()): string {
   const days = daysInclusive(startDate, endDate);
-  const count = `(${days} ${days === 1 ? "day" : "days"})`;
+  const count = `· ${days} ${days === 1 ? "day" : "days"}`;
   if (days === 1) return `${formatDay(startDate, now)} ${count}`;
 
   const start = new Date(startDate);
