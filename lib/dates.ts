@@ -1,7 +1,7 @@
 import { DAY, startOfUtcDay } from "@/convex/lib/dates";
 
 /*
- * Dates in the interface (decision D18). A loan date is a calendar day, stored as midnight UTC
+ * Dates in the interface. A loan date is a calendar day, stored as midnight UTC
  * of that day, so it is formatted in UTC: "24 Dec" reads "24 Dec" everywhere. Moments (when a
  * request was sent) are formatted in the viewer's own time zone.
  */
@@ -43,15 +43,15 @@ function sameUtcYear(a: number, b: number) {
   return new Date(a).getUTCFullYear() === new Date(b).getUTCFullYear();
 }
 
-/** "24 Dec", or "24 Dec 2027" outside the current year (§12). */
+/** "24 Dec", or "24 Dec 2027" outside the current year. */
 export function formatDay(day: number, now = Date.now()): string {
   return (sameUtcYear(day, now) ? dayFormat : dayFormatWithYear).format(day);
 }
 
-/** "22–24 Dec (3 days)", "30 Dec – 2 Jan (4 days)", "24 Dec (1 day)". */
+/** "22–24 Dec · 3 days", "30 Dec – 2 Jan · 4 days", "24 Dec · 1 day". */
 export function formatRange(startDate: number, endDate: number, now = Date.now()): string {
   const days = daysInclusive(startDate, endDate);
-  const count = `(${days} ${days === 1 ? "day" : "days"})`;
+  const count = `· ${days} ${days === 1 ? "day" : "days"}`;
   if (days === 1) return `${formatDay(startDate, now)} ${count}`;
 
   const start = new Date(startDate);

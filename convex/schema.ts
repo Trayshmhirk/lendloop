@@ -48,7 +48,7 @@ export default defineSchema({
     // Whole days: epoch milliseconds at the start of the day, UTC.
     startDate: v.number(),
     endDate: v.number(),
-    // Shown to the lender in the app only; never sent to n8n (decision D2).
+    // Shown to the lender in the app only; never sent to n8n.
     note: v.optional(v.string()),
     status: v.union(
       v.literal("pending"),

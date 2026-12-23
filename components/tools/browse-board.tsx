@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
 import { useConvexAuth, useQuery } from "convex/react";
-import { Check, SearchX, Wrench } from "lucide-react";
+import { Check, LayoutGrid } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { ToolView } from "@/convex/tools";
 import { EmptyState } from "@/components/empty-state";
@@ -28,7 +28,7 @@ import { CATEGORIES, categoryBySlug } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 
 /**
- * Browse (§8.2). The filter is read from the URL and written back with `replaceState`, so it
+ * Browse. The filter is read from the URL and written back with `replaceState`, so it
  * survives a refresh and can be shared, without a server round trip. The first page arrives
  * rendered from the server (`initial`); the live query takes over once it has loaded.
  */
@@ -50,9 +50,11 @@ export function BrowseBoard({ initial }: { initial: InitialPage }) {
           }
           className="-mx-4 flex-nowrap overflow-x-auto mask-[linear-gradient(to_right,black_calc(100%-2rem),transparent)] px-4 pb-1 sm:mx-0 sm:px-0 lg:flex-wrap lg:overflow-visible lg:mask-none"
         >
-          <RadioGroupChip value="all">All</RadioGroupChip>
-          {CATEGORIES.map(({ slug, label }) => (
-            <RadioGroupChip key={slug} value={slug}>
+          <RadioGroupChip value="all" icon={LayoutGrid}>
+            All
+          </RadioGroupChip>
+          {CATEGORIES.map(({ slug, label, icon }) => (
+            <RadioGroupChip key={slug} value={slug} icon={icon}>
               {label}
             </RadioGroupChip>
           ))}
@@ -172,7 +174,6 @@ function NoTools({ filter }: { filter: BrowseFilter }) {
     const label = categoryBySlug(filter.category).label;
     return (
       <EmptyState
-        icon={SearchX}
         title={`Nothing in ${label} ${filter.availableOnly ? "is available " : ""}right now.`}
         description="Try another category or check back later."
         action={
@@ -186,7 +187,6 @@ function NoTools({ filter }: { filter: BrowseFilter }) {
   if (filter.availableOnly) {
     return (
       <EmptyState
-        icon={SearchX}
         title="Everything is out on loan right now."
         description="Show everything to see what's on the board, or check back later."
         action={
@@ -202,7 +202,6 @@ function NoTools({ filter }: { filter: BrowseFilter }) {
   }
   return (
     <EmptyState
-      icon={Wrench}
       title="No tools here yet."
       description="When neighbours list tools, they'll hang here."
       action={<ListingFormDialog trigger={<Button>List a tool</Button>} />}

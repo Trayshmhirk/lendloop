@@ -3,7 +3,7 @@ import { SearchX } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 
-// Design system §8.6, inside the app: the app's own header is already on screen, so this page
+// Inside the app: the app's own header is already on screen, so this page
 // brings none (the root not-found page, for addresses outside the app, has the logo).
 export default function AppNotFound() {
   return (

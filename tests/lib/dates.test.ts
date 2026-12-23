@@ -42,9 +42,9 @@ describe("showing dates", () => {
   });
 
   it("formats ranges with their length", () => {
-    expect(formatRange(day(12, 22), day(12, 24), now)).toBe("22–24 Dec (3 days)");
-    expect(formatRange(day(12, 24), day(12, 24), now)).toBe("24 Dec (1 day)");
-    expect(formatRange(day(12, 30), day(1, 2, 2027), now)).toBe("30 Dec – 2 Jan 2027 (4 days)");
+    expect(formatRange(day(12, 22), day(12, 24), now)).toBe("22–24 Dec · 3 days");
+    expect(formatRange(day(12, 24), day(12, 24), now)).toBe("24 Dec · 1 day");
+    expect(formatRange(day(12, 30), day(1, 2, 2027), now)).toBe("30 Dec – 2 Jan 2027 · 4 days");
     expect(daysInclusive(day(12, 22), day(12, 24))).toBe(3);
   });
 

@@ -7,7 +7,7 @@ import { Trust } from "@/components/landing/trust";
 import { PublicHeader } from "@/components/site/public-header";
 import { SiteFooter } from "@/components/site/site-footer";
 
-// Design system §8.1. Fully static: no auth SDK or Convex client loads on this page.
+// The public landing page. Fully static: no auth SDK or Convex client loads on this page.
 // "Available right now" is a cached server read, shown only when there are tools.
 export default function LandingPage() {
   return (

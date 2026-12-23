@@ -8,7 +8,7 @@ import { AppProviders } from "@/components/providers/app-providers";
 import { UserSync } from "@/components/providers/user-sync";
 import { LoadingFallback, Skeleton } from "@/components/skeletons";
 
-// The signed-in shell (§5). The frame renders straight away; the session check streams in
+// The signed-in shell. The frame renders straight away; the session check streams in
 // behind Suspense, which Cache Components requires for anything that reads the request.
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -18,7 +18,7 @@ import { FormError, SlowNotice } from "@/components/tools/field";
 import { OFFLINE_MESSAGE, useOffline } from "@/hooks/use-connection";
 import { errorMessage } from "@/lib/app-error";
 
-/** The confirm behind "Delete listing" (§7): it names the tool and says what happens next. */
+/** The confirm behind "Delete listing": it names the tool and says what happens next. */
 export function DeleteListingDialog({
   tool,
   open,

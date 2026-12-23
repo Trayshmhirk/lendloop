@@ -66,7 +66,7 @@ function validate(values: Values): Errors {
 }
 
 /**
- * "List a tool" and "Edit" (§8.3): Name, Category, Condition, Description, in a dialog that
+ * "List a tool" and "Edit": Name, Category, Condition, Description, in a dialog that
  * becomes a bottom sheet on phones. Fields are checked on blur and on submit; a refusal from
  * the server shows in the form and keeps what was typed.
  */

@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useSlow } from "@/hooks/use-connection";
 
 /*
- * A form field per the design system §7: label above, helper text below, and the error below
+ * A form field: label above, helper text below, and the error below
  * that in danger red with an icon, linked to the control with `aria-describedby`. The control
  * is passed in, so inputs, textareas and selects share one layout.
  */
@@ -73,7 +73,7 @@ export function FormError({ message }: { message: string | null }) {
   );
 }
 
-/** Said under a form's buttons when sending has taken over 10 seconds (D26). */
+/** Said under a form's buttons when sending has taken over 10 seconds. */
 export function SlowNotice({ active }: { active: boolean }) {
   const slow = useSlow(active);
   if (!slow) return null;

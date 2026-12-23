@@ -10,7 +10,7 @@ import { TagAction } from "@/components/site/landing-auth-action";
 import { categoryBySlug } from "@/lib/categories";
 
 /*
- * "Available right now" (§8.1, decision D14): the newest available tools, name and category
+ * "Available right now": the newest available tools, name and category
  * only, read on the server and cached for a few minutes. The landing page stays static, with
  * no Convex client; a new listing appears here within minutes. With no tools, or with Convex
  * out of reach (a CI build has no backend), the section is left out: never an empty box.

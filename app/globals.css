@@ -4,7 +4,7 @@
 @import "@clerk/ui/themes/shadcn.css";
 
 /*
- * Design tokens: docs/design/design-system.md §2–4 and §13.
+ * Design tokens: the colours, type, spacing and shapes in docs/design/design-system.md.
  */
 @theme {
   --color-paper: #f4f6f3;
@@ -150,7 +150,7 @@
     text-wrap: pretty;
   }
 
-  /* One focus style everywhere (§10): never removed, only shown for keyboard focus. */
+  /* One focus style everywhere: never removed, only shown for keyboard focus. */
   :focus-visible {
     outline: 2px solid var(--color-shed);
     outline-offset: 2px;
@@ -163,7 +163,7 @@
 }
 
 @layer utilities {
-  /* The one background texture in the app, only behind tag grids (§6.4). */
+  /* The one background texture in the app, only behind tag grids. */
   .pegboard {
     background-color: var(--color-paper);
     background-image: radial-gradient(circle, #dce2de 1.5px, transparent 1.6px);
@@ -177,7 +177,7 @@
     background-size: 22px 22px;
   }
 
-  /* Tool tag notch (§6.2). The inner layer's cut sits 1px inside the outer one, leaving an
+  /* Tool tag notch. The inner layer's cut sits 1px inside the outer one, leaving an
      even manila-edge border along the diagonal. */
   .tag-notch {
     clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);

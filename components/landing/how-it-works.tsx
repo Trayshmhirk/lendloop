@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Hourglass, Tag } from "lucide-react";
+import { CalendarDays, Clock, Hourglass, Tag } from "lucide-react";
 import { ReminderToastPreview } from "@/components/landing/previews";
 import { LandingSection } from "@/components/landing/section";
 
@@ -72,26 +72,42 @@ function Step({
   );
 }
 
+// The tool tag in miniature: notch, hole and string, hanging straight like the real ones.
 function MiniTag() {
   return (
-    <div className="-rotate-3 rounded-tag shadow-tag">
-      <div className="tag-notch rounded-tag bg-manila-edge p-px">
-        <div className="tag-notch-inner relative w-44 rounded-[5px] bg-manila p-3 pl-8">
-          <span className="absolute top-4 left-3 size-2.5 rounded-full bg-paper ring-1 ring-manila-edge" />
-          <p className="font-display leading-tight font-semibold">Your tool</p>
-          <p className="text-tiny font-bold text-ink-muted">Power tools</p>
-          <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-status-available-bg px-2 py-0.5 text-xs font-bold text-status-available-fg">
-            <Tag size={12} /> Listed
-          </p>
+    <div className="relative pt-4">
+      <svg
+        viewBox="0 0 40 44"
+        fill="none"
+        className="pointer-events-none absolute top-0 left-1.5 h-8 w-7 text-manila-edge"
+      >
+        <path
+          d="M13 42 C 9 30, 6 16, 14 6 C 20 -1, 30 2, 32 10"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+      <div className="rounded-tag shadow-tag">
+        <div className="tag-notch rounded-tag bg-manila-edge p-px">
+          <div className="tag-notch-inner relative w-44 rounded-[5px] bg-manila p-3 pl-8">
+            <span className="absolute top-4 left-3 size-2.5 rounded-full bg-paper-deep ring-1 ring-manila-edge" />
+            <p className="font-display leading-tight font-semibold">Your tool</p>
+            <p className="text-tiny font-bold text-ink-muted">Power tools</p>
+            <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-status-available-bg px-2 py-0.5 text-xs font-bold text-status-available-fg">
+              <Tag size={12} /> Listed
+            </p>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
+// The request dialog in miniature: the two dates, what they add up to, and the waiting answer.
 function DateChips() {
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex flex-col items-center gap-2">
       <div className="flex gap-2">
         {[
           ["From", "Sat"],
@@ -99,14 +115,19 @@ function DateChips() {
         ].map(([label, day]) => (
           <span
             key={label}
-            className="rounded-control border border-line-strong bg-surface px-3 py-2 text-sm"
+            className="inline-flex items-center gap-1.5 rounded-control border border-line-strong bg-surface px-2.5 py-1.5 text-sm"
           >
-            <span className="text-ink-muted">{label} </span>
+            <span className="text-ink-muted">{label}</span>
             <span className="font-bold">{day}</span>
+            <CalendarDays size={14} strokeWidth={2} className="text-ink-muted" />
           </span>
         ))}
       </div>
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-status-pending-bg px-2.5 py-1 text-sm font-bold text-status-pending-fg">
+      {/* On the deep board these tints are close to its colour, so each gets an edge of its own. */}
+      <span className="inline-flex items-center gap-1.5 rounded-control border border-shed/35 bg-shed-tint px-2.5 py-1 text-sm font-bold text-shed">
+        <Clock size={14} strokeWidth={2} /> 5 days, back on Wed
+      </span>
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-status-pending-fg/30 bg-status-pending-bg px-2.5 py-1 text-sm font-bold text-status-pending-fg">
         <Hourglass size={14} /> Pending
       </span>
     </div>

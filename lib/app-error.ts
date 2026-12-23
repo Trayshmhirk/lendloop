@@ -2,7 +2,7 @@ import { ConvexError } from "convex/values";
 
 /*
  * Words for a failed call. Convex app errors (convex/lib/errors.ts) carry a code and a message
- * already worded for people (§12); anything else (a dropped connection, a bug) gets the general
+ * already worded for people; anything else (a dropped connection, a bug) gets the general
  * line, never a raw error.
  */
 

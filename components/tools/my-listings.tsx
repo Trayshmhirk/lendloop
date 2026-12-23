@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { MoreHorizontal, Pencil, Tag, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { MyToolView } from "@/convex/tools";
 import { EmptyState } from "@/components/empty-state";
@@ -37,7 +37,7 @@ const SHOW_OPTIONS: { value: Show; label: string }[] = [
 ];
 
 /**
- * My listings (§8.3): your tools, who has each one on loan, and Edit or Delete. The filter
+ * My listings: your tools, who has each one on loan, and Edit or Delete. The filter
  * lives in the URL (`?show=on_loan`) like Browse's, changed without a reload.
  */
 export function MyListings({ initial }: { initial: InitialPage }) {
@@ -180,7 +180,7 @@ function MyToolCard({ tool }: { tool: MyToolView }) {
 }
 
 /**
- * A disabled control that still explains itself (§8.3). Disabled buttons can't take focus, so
+ * A disabled control that still explains itself. Disabled buttons can't take focus, so
  * the tooltip hangs on a focusable wrapper and the reason is also in its accessible name.
  */
 function DisabledWithReason({
@@ -222,7 +222,6 @@ function NoListings({ show }: { show: Show }) {
   if (show === "on_loan") {
     return (
       <EmptyState
-        icon={Tag}
         title="Nothing of yours is on loan right now."
         description="When you approve a request, the tool shows up here until it's returned."
       />
@@ -231,7 +230,6 @@ function NoListings({ show }: { show: Show }) {
   if (show === "available") {
     return (
       <EmptyState
-        icon={Tag}
         title="Everything you've listed is out on loan."
         description="Tools come back here once you mark them as returned."
       />
@@ -239,7 +237,6 @@ function NoListings({ show }: { show: Show }) {
   }
   return (
     <EmptyState
-      icon={Tag}
       title="You haven't listed anything yet."
       description="Lend a tool you don't use every day."
       action={<ListingFormDialog trigger={<Button>List a tool</Button>} />}

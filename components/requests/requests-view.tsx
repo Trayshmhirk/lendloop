@@ -11,7 +11,6 @@ import {
 } from "convex/react";
 import { toast } from "sonner";
 import type { OptimisticLocalStore } from "convex/browser";
-import { Send } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { RequestView } from "@/convex/requests";
@@ -93,6 +92,14 @@ export function RequestsView({ initial }: { initial: InitialRequests }) {
   );
 }
 
+/** "2 waiting for you." beside the page's description, while any request needs an answer. */
+export function WaitingNote() {
+  const { isAuthenticated } = useConvexAuth();
+  const waiting = useQuery(api.requests.waitingCount, isAuthenticated ? {} : "skip");
+  if (!waiting) return null;
+  return <strong className="text-shed">{waiting > 99 ? "99+" : waiting} waiting for you.</strong>;
+}
+
 export function CountPill({ count, label }: { count: number; label: string }) {
   return (
     <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-shed px-1.5 text-xs leading-none font-bold text-white tabular-nums">
@@ -129,7 +136,7 @@ function IncomingSection({
   );
 }
 
-/** Rows still in this section once optimistic changes apply (they leave at once, §11). */
+/** Rows still in this section once optimistic changes apply (they leave at once). */
 function belongsIn(section: Section, request: RequestView) {
   if (section === "waiting") return request.status === "pending";
   if (section === "on_loan") return request.loan?.status === "active";
@@ -209,7 +216,6 @@ function SentList({ initial }: { initial?: RequestView[] }) {
   if (rows.length === 0) {
     return (
       <EmptyState
-        icon={Send}
         title="You haven't borrowed anything yet."
         description="Find something on the board and ask its lender."
         action={

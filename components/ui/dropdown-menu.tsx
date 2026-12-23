@@ -4,7 +4,7 @@ import * as React from "react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 
-// The ⋯ menu on a listing (§8.3). Radix handles arrows, Esc and returning focus to the trigger.
+// The ⋯ menu on a listing. Radix handles arrows, Esc and returning focus to the trigger.
 function DropdownMenu(props: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
   return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
 }

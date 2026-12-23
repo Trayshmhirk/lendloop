@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/site/page-header";
 import { LoadingFallback, Skeleton } from "@/components/skeletons";
 import {
   RequestsView,
+  WaitingNote,
   type InitialRequests,
   type Section,
 } from "@/components/requests/requests-view";
@@ -19,6 +20,7 @@ export default function RequestsPage({ searchParams }: PageProps<"/requests">) {
       <PageHeader
         title="Requests"
         description="Requests on your tools, and the ones you've sent."
+        note={<WaitingNote />}
       />
       <Suspense fallback={<RequestsFallback />}>
         <Requests searchParams={searchParams} />
