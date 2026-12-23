@@ -3,7 +3,7 @@ import { Logo } from "@/components/site/logo";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <AppProviders>
+    <AppProviders clerkUI>
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center px-4 sm:px-6 lg:px-8">
         <Logo />
       </header>
