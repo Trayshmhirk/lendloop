@@ -237,12 +237,12 @@ Height 44px (40px dense in tables), padding 16px, 8px radius, Atkinson 700 15px.
 - Label above the field (Atkinson 700 14px), helper text below (`small`, `ink-muted`), error text below in danger red with an `AlertCircle` icon.
 - Field: 44px tall, `surface` fill, 1px `line-strong` border, 8px radius. Focus: a 2px `shed` ring with a 2px offset.
 - Category and condition: a **Select** (Radix). Description: a textarea with a live character count ("120 / 500").
-- **Date range:** two native `<input type="date">` fields side by side (stacked on mobile), labelled "From" and "Until". Use `min` to block past dates, and show "Up to 30 days" as helper text. Native pickers are accessible and mobile-friendly.
+- **Date range:** two native `<input type="date">` fields side by side (stacked on mobile), labelled "From" and "Until". Use `min` to block past dates, and show "Up to 30 days" as helper text. Once both dates are valid, the helper becomes a `shed-tint` summary with a clock: "3 days, back on 24 Dec". Native pickers are accessible and mobile-friendly.
 - Validate on blur and on submit. Keep what the user typed when the server rejects it.
 
 ### Category filter chips
 
-A horizontally scrollable row (it wraps on desktop): All, Power tools, Hand tools, Garden, Kitchen, Camping, Cleaning, Other. Unselected chips have a `surface` fill and `line-strong` border; the selected chip uses the `shed-tint` fill, `shed` border and text, and a check icon. They're a single-select radio group (`role="radiogroup"`). The filter is kept in the URL (`?category=garden`), so it survives a refresh and can be shared.
+A horizontally scrollable row (it wraps on desktop): All, Power tools, Hand tools, Garden, Kitchen, Camping, Cleaning, Other. Unselected chips have a `surface` fill and `line-strong` border; the selected chip uses the `shed-tint` fill, `shed` border and text, and a check icon. Category chips on Browse start with their category's 16px icon in `ink-muted` (the same icons as the landing page's tiles; "All" uses the grid icon); the check takes the icon's place while a chip is selected. Other chip groups (Show, My listings) have no icons. They're a single-select radio group (`role="radiogroup"`). The filter is kept in the URL (`?category=garden`), so it survives a refresh and can be shared.
 
 ### Status badge
 
@@ -284,7 +284,7 @@ The newest entry is at the top. Failed automations show in Overdue colours with 
 
 ### Empty states
 
-Left-aligned inside a dashed-border panel (12px radius): a 40px lucide icon in `ink-muted`, one heading, one sentence and one action. Examples:
+Left-aligned inside a dashed-border panel (12px radius): a dashed outline of a tool tag (notch, hole and string, in `manila-edge`), one heading, one sentence and one action. Error pages (not found, no access) use a 40px lucide icon in `ink-muted` instead, since there is nothing to fill. Examples:
 
 - Browse, nothing listed: **No tools here yet.** "When neighbours list tools, they'll hang here." [List a tool]
 - Filter, no results: **No garden tools right now.** "Try another category or check back later." [Show all tools]
@@ -379,9 +379,12 @@ that sits empty.
   stays out of the URL). They change instantly, without reloading the page.
 - The first 24 tools render on the server; "Show more tools" loads the next 24.
 - Your own tools appear with a "Your listing" note instead of a Request button.
-- The tool's name opens its page (`/tools/<id>`): the tag beside an "About this tool" panel
-  with the description, condition and lender, and the page's one primary button, "Request to
-  borrow" (or why you can't: your listing, on loan, already requested).
+- The tool's name opens its page (`/tools/<id>`): the title with a category chip, then the tag on
+  its pegboard beside a panel. The panel opens with the lender ("Lent by", the first name in bold
+  Bricolage, the trusted badge; no avatar), then condition and category as small square chips and
+  "About this tool". Its footer, on `paper`, holds the page's one primary button, "Request to
+  borrow", with "Ada decides, and you'll get an email either way." beside it (or why you can't:
+  your listing, on loan, already requested).
 - **Request flow:** "Request to borrow" opens a dialog or sheet with the tool name, From/Until dates, and an optional short note → [Send request] → toast "Request sent. Ada will get an email." → the tag shows "Requested" for you.
 
 ### 8.3 My listings (`/my/listings`)
@@ -400,11 +403,22 @@ Each request is a **row card**: a flat panel with a 1px border, _not_ a manila t
 ```txt
  ┌───────────────────────────────────────────────────────┐
  │ Cordless drill                         [⏳ Pending]    │
- │ Tunde wants it 14–18 Dec (5 days)                     │
- │ "Putting up shelves this weekend."                    │
+ │ **Tunde** wants it  [📅 14–18 Dec · 5 days]            │
+ │ ▌"Putting up shelves this weekend."                   │
  │                              [Decline]  [Approve]     │
  └───────────────────────────────────────────────────────┘
 ```
+
+- **Who:** the other person's first name in bold, then what they did: "wants it", "has it",
+  "borrowed it" or "asked for it" (incoming); "You asked **Micheal**" (sent). No avatars.
+- **Dates:** a neutral badge with a calendar icon, "14–18 Dec · 5 days".
+- **Note:** a quote block that fits its text (at most 60 characters wide): a 3px `line-strong`
+  bar on `paper-deep`.
+- **State line** under it, semibold: "Due back 24 Dec.", "Returned 22 Dec."; overdue in bold
+  Overdue red.
+- **Status badge** top right, with its icon; **actions** bottom right, stacked full width on
+  phones.
+- The page header adds "**2 waiting for you.**" in `shed` while any request needs an answer.
 
 - **Incoming** is split into "Waiting for you", "On loan" (with [Mark as returned]) and "Past", each paging on its own with "Show more".
 - The number of requests waiting for you shows beside **Requests** in the nav (desktop and the bottom tab bar) and on the Incoming tab, so lenders see new requests from any page.
