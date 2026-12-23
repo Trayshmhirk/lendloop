@@ -5,7 +5,7 @@ import { ShieldCheck } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { EmptyState } from "@/components/empty-state";
 import { ForbiddenView } from "@/components/forbidden-view";
-import { DelayedFallback, Skeleton } from "@/components/skeletons";
+import { LoadingFallback, Skeleton } from "@/components/skeletons";
 import { PageHeader } from "@/components/site/page-header";
 
 // The page only decides what to show. Every admin query and mutation checks the role again in
@@ -15,9 +15,9 @@ export function AdminGate() {
 
   if (me === undefined) {
     return (
-      <DelayedFallback label="Loading">
+      <LoadingFallback label="Loading">
         <Skeleton className="h-9 w-40" />
-      </DelayedFallback>
+      </LoadingFallback>
     );
   }
   if (me?.role !== "admin") {

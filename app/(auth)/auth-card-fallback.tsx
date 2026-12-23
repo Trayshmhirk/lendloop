@@ -1,9 +1,9 @@
-import { DelayedFallback, Skeleton } from "@/components/skeletons";
+import { LoadingFallback, Skeleton } from "@/components/skeletons";
 
 export function AuthCardFallback() {
   return (
-    <DelayedFallback label="Loading sign-in">
-      <Skeleton className="h-[28rem] w-[25rem] max-w-[calc(100vw-2rem)] rounded-dialog" />
-    </DelayedFallback>
+    <LoadingFallback label="Loading sign-in">
+      <Skeleton className="h-112 w-100 max-w-[calc(100vw-2rem)] rounded-dialog" />
+    </LoadingFallback>
   );
 }
