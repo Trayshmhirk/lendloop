@@ -27,7 +27,7 @@ export const store = mutation({
 
     const email = (identity.email ?? "").toLowerCase();
     // First names only, by design: the token carries no last or full name.
-    const firstName = identity.givenName?.trim() || "Neighbour";
+    const givenName = identity.givenName?.trim();
     const role =
       email && identity.emailVerified === true && adminEmails().has(email) ? "admin" : "user";
 
@@ -35,6 +35,9 @@ export const store = mutation({
       .query("users")
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
       .unique();
+
+    // A token without a first name keeps the stored one: one odd sign-in mustn't erase it.
+    const firstName = givenName || existing?.firstName || "Neighbour";
 
     if (existing) {
       if (existing.email !== email || existing.firstName !== firstName || existing.role !== role) {

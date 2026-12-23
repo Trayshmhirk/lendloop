@@ -37,7 +37,8 @@ export default defineSchema({
     .index("by_category_status", ["category", "status"])
     .index("by_listed", ["listed"])
     .index("by_category_listed", ["category", "listed"])
-    .index("by_owner_listed", ["ownerId", "listed"]),
+    .index("by_owner_listed", ["ownerId", "listed"])
+    .index("by_owner_status", ["ownerId", "status"]),
 
   requests: defineTable({
     toolId: v.id("tools"),

@@ -22,22 +22,33 @@ const INVALID_DATES =
   "Those dates don't work. The end date must be on or after the start date, within 30 days.";
 
 /**
- * Checks a requested loan. The start may be yesterday in UTC: someone west of UTC choosing
- * their own today in the evening is already on tomorrow's UTC date, and shouldn't be refused.
+ * What's wrong with a requested loan's dates, or null if nothing. The request form shows the
+ * same answer before sending, so the two can't disagree. The start may be yesterday in UTC:
+ * someone west of UTC choosing their own today in the evening is already on tomorrow's UTC
+ * date, and shouldn't be refused.
  */
-export function checkLoanDates(startDate: number, endDate: number, now: number): void {
+export function loanDatesProblem(startDate: number, endDate: number, now: number): string | null {
   if (!isWholeUtcDay(startDate) || !isWholeUtcDay(endDate)) {
-    throw appError("INVALID", INVALID_DATES);
+    return INVALID_DATES;
   }
   const today = startOfUtcDay(now);
   if (startDate < today - DAY) {
-    throw appError("INVALID", "The start date can't be in the past.");
+    return "The start date can't be in the past.";
   }
   if (startDate > today + MAX_DAYS_AHEAD * DAY) {
-    throw appError("INVALID", "Requests can start up to a year from today.");
+    return "Requests can start up to a year from today.";
   }
   if (endDate < startDate || (endDate - startDate) / DAY + 1 > MAX_LOAN_DAYS) {
-    throw appError("INVALID", INVALID_DATES);
+    return INVALID_DATES;
+  }
+  return null;
+}
+
+/** Refuses a requested loan whose dates break the rules above. */
+export function checkLoanDates(startDate: number, endDate: number, now: number): void {
+  const problem = loanDatesProblem(startDate, endDate, now);
+  if (problem) {
+    throw appError("INVALID", problem);
   }
 }
 
