@@ -21,7 +21,9 @@ signature is HMAC-SHA256 of the signed string.
 
 1. Read the **raw** body text. Never parse first and re-serialise: the bytes must match.
 2. Reject if the timestamp is missing or more than **5 minutes** from now (replay window).
-3. Recompute the HMAC and compare in **constant time**.
+3. Recompute the HMAC and compare in **constant time**. Convex uses Web Crypto's
+   `crypto.subtle.verify`, which compares in constant time by design, so there's no
+   hand-written comparison (`convex/lib/hmac.ts`).
 4. Only then parse the JSON and validate its fields.
 
 Any failure answers **401** with no reason given, and logs the event ID (if any) and the failure
