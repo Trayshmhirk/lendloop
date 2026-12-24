@@ -13,9 +13,9 @@ const body = Atkinson_Hyperlegible_Next({
   subsets: ["latin"],
   variable: "--font-atkinson",
   display: "swap",
-  // Next has no metrics for this face to build an adjusted fallback, so name a close one.
+  // Next has no metrics for this face, so the adjusted fallback is our own (globals.css).
   adjustFontFallback: false,
-  fallback: ["Verdana", "system-ui", "sans-serif"],
+  fallback: ["AtkinsonFallback", "system-ui", "sans-serif"],
 });
 
 export const metadata: Metadata = {

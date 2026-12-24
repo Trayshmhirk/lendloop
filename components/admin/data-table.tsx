@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
   createColumnHelper,
   createPaginatedRowModel,
@@ -86,6 +86,7 @@ export function AdminDataTable<T extends { _id: string }>({
   resetKey?: string;
 }) {
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+  const sizeLabelId = useId();
   // React's "adjust state when a value changes" pattern, during render rather than in an effect.
   const [seenKey, setSeenKey] = useState(resetKey);
   if (seenKey !== resetKey) {
@@ -174,16 +175,19 @@ export function AdminDataTable<T extends { _id: string }>({
       <ul className="space-y-3 lg:hidden" aria-label={caption}>
         {pageRows.map((row) => (
           <li key={row.id} className="rounded-panel border border-line bg-surface p-4">
+            {/* The title cell heads the card; only label-and-value pairs go in the list. */}
+            {row
+              .getAllCells()
+              .filter((cell) => cell.column.columnDef.meta?.primary)
+              .map((cell) => (
+                <div key={cell.id} className="mb-3 font-display text-h3">
+                  <table.FlexRender cell={cell} />
+                </div>
+              ))}
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5">
               {row.getAllCells().map((cell) => {
                 const meta = cell.column.columnDef.meta;
-                if (meta?.primary) {
-                  return (
-                    <div key={cell.id} className="col-span-2 font-display text-h3">
-                      <table.FlexRender cell={cell} />
-                    </div>
-                  );
-                }
+                if (meta?.primary) return null;
                 return (
                   <div key={cell.id} className="contents">
                     {meta?.label ? (
@@ -207,12 +211,13 @@ export function AdminDataTable<T extends { _id: string }>({
         className="flex flex-wrap items-center justify-between gap-3"
       >
         <div className="flex items-center gap-2 text-sm text-ink-muted">
-          <span id={`${caption}-size`}>Rows per page</span>
+          {/* A generated id: the caption has spaces, which an id can't. */}
+          <span id={sizeLabelId}>Rows per page</span>
           <Select
             value={String(pageSize)}
             onValueChange={(value) => setPagination({ pageIndex: 0, pageSize: Number(value) })}
           >
-            <SelectTrigger aria-labelledby={`${caption}-size`} className="h-10 w-20">
+            <SelectTrigger aria-labelledby={sizeLabelId} className="h-10 w-20">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

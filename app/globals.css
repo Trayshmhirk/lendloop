@@ -4,6 +4,21 @@
 @import "@clerk/ui/themes/shadcn.css";
 
 /*
+ * Arial shaped like Atkinson Hyperlegible Next, shown until the web font arrives. The numbers come
+ * from the font file (1000 units per em, ascent 984, descent 316, average lowercase width 479)
+ * against Arial's, so text takes the same space before and after the swap and nothing below it
+ * moves. next/font builds this itself for Bricolage, but has no measurements for Atkinson.
+ */
+@font-face {
+  font-family: AtkinsonFallback;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
+  size-adjust: 99.46%;
+  ascent-override: 98.93%;
+  descent-override: 31.77%;
+  line-gap-override: 0%;
+}
+
+/*
  * Design tokens: the colours, type, spacing and shapes in docs/design/design-system.md.
  */
 @theme {
