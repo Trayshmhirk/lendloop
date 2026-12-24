@@ -15,11 +15,18 @@ import { fetchAsViewer } from "@/lib/convex-server";
 
 export const metadata: Metadata = { title: "Admin" };
 
+// The heading paints straight away, outside the wait for the server's first read.
 export default function AdminPage({ searchParams }: PageProps<"/admin">) {
   return (
-    <Suspense fallback={<AdminFallback />}>
-      <Admin searchParams={searchParams} />
-    </Suspense>
+    <>
+      <PageHeader
+        title="Admin"
+        description="Every listing, every loan, and who's a trusted lender."
+      />
+      <Suspense fallback={<AdminFallback />}>
+        <Admin searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 
@@ -57,22 +64,13 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
   }
 
   if (refused) return <ForbiddenView />;
-  return (
-    <>
-      <PageHeader
-        title="Admin"
-        description="Every listing, every loan, and who's a trusted lender."
-      />
-      <AdminView initial={initial} />
-    </>
-  );
+  return <AdminView initial={initial} />;
 }
 
 function AdminFallback() {
   return (
     <LoadingFallback label="Loading admin">
-      <Skeleton className="h-9 w-40" />
-      <Skeleton className="mt-6 h-11 w-72" />
+      <Skeleton className="h-11 w-72" />
       <Skeleton className="mt-6 h-64 w-full rounded-panel" />
     </LoadingFallback>
   );
