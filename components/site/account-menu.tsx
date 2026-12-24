@@ -23,6 +23,15 @@ export function AccountMenu() {
   const { user, isLoaded } = useUser();
   const { signOut } = useClerk();
 
+  // A full page load after signing out, so the next sign-in starts Clerk afresh, with the UI its
+  // forms need (see clerk-ui-guard), and nothing from the old session stays in memory.
+  async function signOutAndReload() {
+    await signOut();
+    // Deliberately a full page load, not a router push: Clerk must start again from scratch.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/");
+  }
+
   if (!isLoaded || !user) {
     return <span aria-hidden className="block size-9 rounded-full bg-line" />;
   }
@@ -67,7 +76,7 @@ export function AccountMenu() {
         </div>
         <DropdownMenuSeparator />
         <div className="p-1">
-          <DropdownMenuItem onSelect={() => void signOut({ redirectUrl: "/" })}>
+          <DropdownMenuItem onSelect={() => void signOutAndReload()}>
             <LogOut size={18} strokeWidth={1.75} aria-hidden />
             Sign out
           </DropdownMenuItem>
