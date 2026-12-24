@@ -70,28 +70,18 @@ export function MyListings({ initial }: { initial: InitialPage }) {
 }
 
 function MyToolGrid({ show, initial }: { show: Show; initial: InitialPage }) {
-  const { rows, stale, shownArgs, status, loadMore } = useLiveList(
-    api.tools.listMine,
-    mineArgs(show),
-    {
-      initial,
-      pageSize: BROWSE_PAGE_SIZE,
-    },
-  );
+  const { rows, stale, status, loadMore } = useLiveList(api.tools.listMine, mineArgs(show), {
+    initial,
+    pageSize: BROWSE_PAGE_SIZE,
+  });
 
   if (rows === null) return <TagGridSkeleton count={4} />;
   if (rows.length === 0) {
-    // While the next filter loads, the empty state on screen stays (faded), worded for the
-    // filter it belongs to.
-    return (
-      <div
-        aria-busy={stale || undefined}
-        className={cn("transition-opacity duration-150", stale && "opacity-50")}
-      >
-        <NoListings show={shownArgs.show ?? "all"} />
-      </div>
-    );
+    // An empty result on screen while the next filter loads would read as the answer, so show
+    // the skeleton instead; rows already on screen stay, faded, below.
+    return stale ? <TagGridSkeleton count={4} /> : <NoListings show={show} />;
   }
+
   return (
     <div className="space-y-6">
       <TagGrid

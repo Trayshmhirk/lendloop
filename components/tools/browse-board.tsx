@@ -87,32 +87,17 @@ type InitialPage = { args: ReturnType<typeof browseArgs>; page: ToolView[] } | n
 
 function ToolGrid({ filter, initial }: { filter: BrowseFilter; initial: InitialPage }) {
   const { isAuthenticated } = useConvexAuth();
-  const { rows, stale, shownArgs, status, loadMore } = useLiveList(
-    api.tools.listAll,
-    browseArgs(filter),
-    {
-      initial,
-      pageSize: BROWSE_PAGE_SIZE,
-    },
-  );
+  const { rows, stale, status, loadMore } = useLiveList(api.tools.listAll, browseArgs(filter), {
+    initial,
+    pageSize: BROWSE_PAGE_SIZE,
+  });
   const pendingToolIds = useQuery(api.requests.myPendingToolIds, isAuthenticated ? {} : "skip");
 
   if (rows === null) return <TagGridSkeleton />;
   if (rows.length === 0) {
-    // While the next filter loads, the empty state on screen stays (faded), worded for the
-    // filter it belongs to.
-    const shown = {
-      category: shownArgs.category ?? null,
-      availableOnly: !!shownArgs.availableOnly,
-    };
-    return (
-      <div
-        aria-busy={stale || undefined}
-        className={cn("transition-opacity duration-150", stale && "opacity-50")}
-      >
-        <NoTools filter={shown} />
-      </div>
-    );
+    // An empty result on screen while the next filter loads would read as the answer, so show
+    // the skeleton instead; rows already on screen stay, faded, below.
+    return stale ? <TagGridSkeleton /> : <NoTools filter={filter} />;
   }
 
   return (
