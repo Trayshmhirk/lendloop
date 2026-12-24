@@ -11,6 +11,9 @@ export default defineSchema({
     firstName: v.string(),
     role: v.union(v.literal("admin"), v.literal("user")),
     isTrustedLender: v.boolean(),
+    // Who last marked or unmarked this neighbour as a trusted lender, and when.
+    trustedAt: v.optional(v.number()),
+    trustedBy: v.optional(v.id("users")),
     createdAt: v.number(),
   })
     .index("by_token", ["tokenIdentifier"])

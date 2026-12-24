@@ -293,3 +293,67 @@ export const adminRemove = mutation({
     await declinePendingRequests(ctx, tool, now);
   },
 });
+
+/** A tool as an admin sees it: every listing, including removed ones and why. No emails. */
+export type AdminToolView = {
+  _id: Id<"tools">;
+  name: string;
+  category: CategorySlug;
+  status: Doc<"tools">["status"];
+  createdAt: number;
+  lender: { firstName: string; isTrusted: boolean };
+  removal: { at: number; reason: string; byFirstName: string } | null;
+};
+
+/** Admin: every tool, or only the listed or the removed ones, newest first, a page at a time. */
+export const adminList = query({
+  args: {
+    paginationOpts: paginationOptsValidator,
+    show: v.union(v.literal("all"), v.literal("listed"), v.literal("removed")),
+  },
+  handler: async (ctx, { paginationOpts, show }) => {
+    await requireAdmin(ctx);
+    const tools = ctx.db.query("tools");
+    const result = await (
+      show === "removed"
+        ? tools.withIndex("by_status", (q) => q.eq("status", "removed"))
+        : show === "listed"
+          ? tools.withIndex("by_listed", (q) => q.eq("listed", true))
+          : tools
+    )
+      .order("desc")
+      .paginate(boundedPage(paginationOpts));
+
+    // One read per distinct person on the page, owners and removers alike.
+    const people = new Map<Id<"users">, Doc<"users"> | null>();
+    const person = async (id: Id<"users">) => {
+      if (!people.has(id)) people.set(id, await ctx.db.get(id));
+      return people.get(id);
+    };
+    const page: AdminToolView[] = [];
+    for (const tool of result.page) {
+      const owner = await person(tool.ownerId);
+      const remover = tool.removedBy ? await person(tool.removedBy) : null;
+      page.push({
+        _id: tool._id,
+        name: tool.name,
+        category: tool.category,
+        status: tool.status,
+        createdAt: tool.createdAt,
+        lender: {
+          firstName: owner?.firstName ?? "A neighbour",
+          isTrusted: !!owner?.isTrustedLender,
+        },
+        removal:
+          tool.status === "removed" && tool.removedAt
+            ? {
+                at: tool.removedAt,
+                reason: tool.removedReason ?? "",
+                byFirstName: remover?.firstName ?? "Its owner",
+              }
+            : null,
+      });
+    }
+    return { ...result, page };
+  },
+});

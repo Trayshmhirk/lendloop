@@ -2,6 +2,7 @@
 
 import { ClerkProvider } from "@clerk/nextjs";
 import { AccountMenu } from "@/components/site/account-menu";
+import { MarkClerkWithoutUI } from "@/components/providers/clerk-ui-guard";
 import { clerkAppearance } from "@/lib/clerk-appearance";
 
 // The account menu on the landing page. Loaded on demand by HeaderActions, only for a browser
@@ -11,6 +12,7 @@ export default function LandingAccount() {
   return (
     <ClerkProvider appearance={clerkAppearance} telemetry={false} prefetchUI={false}>
       <AccountMenu />
+      <MarkClerkWithoutUI />
     </ClerkProvider>
   );
 }

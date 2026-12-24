@@ -104,9 +104,13 @@ export function ListingFormDialog({
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
-  // On blur, show only the error for the field just left (and clear it once fixed).
-  const checkField = (key: keyof Values) =>
+  // On blur, show only the error for the field just left (and clear it once fixed). An untouched,
+  // empty field waits for submit: the field has focus when the form opens, and an error appearing
+  // as it loses focus would grow the dialog and move its close button away from the click.
+  const checkField = (key: keyof Values) => {
+    if (values[key].trim() === "" && !errors[key]) return;
     setErrors((current) => ({ ...current, [key]: validate(values)[key] }));
+  };
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
