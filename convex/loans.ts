@@ -39,11 +39,16 @@ export const markReturned = mutation({
   },
 });
 
-/** Admin: every loan in one of three views, with first names only. */
+/** Admin: every loan, or one of three views of them, with first names only. */
 export const listAll = query({
   args: {
     paginationOpts: paginationOptsValidator,
-    filter: v.union(v.literal("active"), v.literal("overdue"), v.literal("returned")),
+    filter: v.union(
+      v.literal("all"),
+      v.literal("active"),
+      v.literal("overdue"),
+      v.literal("returned"),
+    ),
   },
   handler: async (ctx, { paginationOpts, filter }) => {
     await requireAdmin(ctx);
@@ -52,13 +57,15 @@ export const listAll = query({
 
     const loans = ctx.db.query("loans");
     const result = await (
-      filter === "returned"
-        ? loans.withIndex("by_status_due", (q) => q.eq("status", "returned")).order("desc")
-        : filter === "overdue"
-          ? loans
-              .withIndex("by_status_due", (q) => q.eq("status", "active").lt("dueDate", today))
-              .order("asc")
-          : loans.withIndex("by_status_due", (q) => q.eq("status", "active")).order("asc")
+      filter === "all"
+        ? loans.order("desc")
+        : filter === "returned"
+          ? loans.withIndex("by_status_due", (q) => q.eq("status", "returned")).order("desc")
+          : filter === "overdue"
+            ? loans
+                .withIndex("by_status_due", (q) => q.eq("status", "active").lt("dueDate", today))
+                .order("asc")
+            : loans.withIndex("by_status_due", (q) => q.eq("status", "active")).order("asc")
     ).paginate(boundedPage(paginationOpts));
 
     const names = new Map<Id<"users">, string>();

@@ -1,5 +1,10 @@
+import { paginationOptsValidator } from "convex/server";
+import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 import { mutation, query, env } from "./_generated/server";
-import { getCurrentUser } from "./lib/auth";
+import { getCurrentUser, requireAdmin } from "./lib/auth";
+import { appError } from "./lib/errors";
+import { boundedPage } from "./lib/paging";
 
 function adminEmails(): Set<string> {
   return new Set(
@@ -69,5 +74,79 @@ export const me = query({
       role: user.role,
       isTrustedLender: user.isTrustedLender,
     };
+  },
+});
+
+/** A neighbour as an admin sees them: first name, standing and lending record. No email. */
+export type NeighbourView = {
+  _id: Id<"users">;
+  firstName: string;
+  isAdmin: boolean;
+  isTrustedLender: boolean;
+  trust: { at: number; byFirstName: string } | null;
+  joinedAt: number;
+  toolsListed: number;
+  loansCompleted: number;
+};
+
+/** Counts above this are shown as "99+"; each count reads at most this many index entries. */
+const COUNT_CAP = 99;
+
+/**
+ * Admin: every neighbour, newest first, with how many tools they list and loans they have
+ * completed. Counted when shown, through indexes, capped, so a page costs a bounded number of
+ * reads and there are no counters to keep in sync.
+ */
+export const list = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    await requireAdmin(ctx);
+    const result = await ctx.db.query("users").order("desc").paginate(boundedPage(paginationOpts));
+
+    const page: NeighbourView[] = [];
+    for (const user of result.page) {
+      const [tools, loans] = await Promise.all([
+        ctx.db
+          .query("tools")
+          .withIndex("by_owner_listed", (q) => q.eq("ownerId", user._id).eq("listed", true))
+          .take(COUNT_CAP + 1),
+        ctx.db
+          .query("loans")
+          .withIndex("by_lender_status", (q) => q.eq("lenderId", user._id).eq("status", "returned"))
+          .take(COUNT_CAP + 1),
+      ]);
+      const truster = user.trustedBy ? await ctx.db.get(user.trustedBy) : null;
+      page.push({
+        _id: user._id,
+        firstName: user.firstName,
+        isAdmin: user.role === "admin",
+        isTrustedLender: user.isTrustedLender,
+        trust: user.trustedAt
+          ? { at: user.trustedAt, byFirstName: truster?.firstName ?? "An admin" }
+          : null,
+        joinedAt: user.createdAt,
+        toolsListed: tools.length,
+        loansCompleted: loans.length,
+      });
+    }
+    return { ...result, page };
+  },
+});
+
+/** Admin: mark or unmark a neighbour as a trusted lender, recording who and when. */
+export const setTrusted = mutation({
+  args: { userId: v.id("users"), trusted: v.boolean() },
+  handler: async (ctx, { userId, trusted }) => {
+    const admin = await requireAdmin(ctx);
+    const user = await ctx.db.get(userId);
+    if (!user) {
+      throw appError("NOT_FOUND", "That neighbour's account doesn't exist anymore.");
+    }
+    if (user.isTrustedLender === trusted) return;
+    await ctx.db.patch(userId, {
+      isTrustedLender: trusted,
+      trustedAt: Date.now(),
+      trustedBy: admin._id,
+    });
   },
 });
