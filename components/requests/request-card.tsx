@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { Route } from "next";
 import type { ReactNode } from "react";
-import { CalendarDays } from "lucide-react";
 import type { RequestView } from "@/convex/requests";
+import { DateBadge } from "@/components/date-badge";
 import { StatusBadge, type Status } from "@/components/status-badge";
 import { TrustedBadge } from "@/components/trusted-badge";
-import { daysOverdue, formatDay, formatMoment, formatRange } from "@/lib/dates";
+import { daysOverdue, formatDay, formatMoment } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 /** What a request's badge says: its loan's state once it has one, else its own status. */
@@ -91,16 +91,6 @@ function incomingVerb(request: RequestView) {
   if (request.loan?.status === "active") return "has it";
   if (request.loan?.status === "returned") return "borrowed it";
   return request.status === "pending" ? "wants it" : "asked for it";
-}
-
-/** The loan's dates as a badge with a calendar: "22–24 Dec · 3 days". */
-function DateBadge({ startDate, endDate }: { startDate: number; endDate: number }) {
-  return (
-    <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-status-neutral-bg px-2.5 text-sm leading-none font-bold whitespace-nowrap text-ink">
-      <CalendarDays size={14} strokeWidth={2} aria-hidden />
-      {formatRange(startDate, endDate)}
-    </span>
-  );
 }
 
 function StatusLine({ request, side }: { request: RequestView; side: "incoming" | "sent" }) {
