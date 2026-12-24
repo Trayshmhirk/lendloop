@@ -6,8 +6,7 @@ How Convex and n8n talk to each other: the outbox for request notifications, the
 
 Every request mutation (`create`, `cancel`, `approve`, `decline`, and the declines caused by an
 approval or a removed listing) inserts its outbox row through `convex/lib/outbox.ts`, in the
-same transaction as the change. Rows stay `pending` until the delivery action below sends them,
-so the request flow is the same whether or not delivery is running.
+same transaction as the change, and schedules its delivery (`convex/outbox.ts`).
 
 Mutations can't make network calls. So a mutation that changes a request's status also writes an outbox row, in the **same transaction**, and schedules the delivery action:
 
@@ -28,6 +27,19 @@ outbox.deliver (internal action)
             else mark "failed" (visible in the admin view)
 ```
 
+**Claim, then send.** Before posting, the action claims the row in a mutation: it must still be
+`pending` and due, and its next attempt moves a minute ahead while the attempt runs. Two
+deliveries (a retry and the sweep, say) can never send the same row at once. A failure is an
+error status, no answer within 10 seconds, or a network error; `lastError` holds that short
+reason and nothing from the payload.
+
+**The sweep.** A cron every 5 minutes (`convex/crons.ts`) schedules a delivery for up to 50
+pending rows that are due, so a crashed action or a deploy mid-send can't strand a notification.
+
+**Until n8n is configured** (`N8N_REQUEST_WEBHOOK_URL` and `CONVEX_TO_N8N_SECRET` unset), rows
+stay `pending` with no attempt counted, and the sweep delivers them once both are set. A fresh
+clone works without n8n, and nothing is marked failed for a setup step not done yet.
+
 **Payload (data minimization):** `eventId`, `eventType`, `toolName`, `startDate`, `endDate`, `recipientFirstName`, `recipientEmail`. No IDs of other users, no descriptions, no full user records.
 
 **Duplicate safety:** the same `eventId` is sent on every retry, so a receiver could dedupe. When n8n acknowledges (2xx), the write-back to `automationEvents` uses the key `notify:{eventId}` and is idempotent.
@@ -39,14 +51,15 @@ Convex HTTP endpoints in `convex/http.ts`, both protected by HMAC with `N8N_TO_C
 ### `GET /n8n/overdue-loans`
 
 - Signature string: `${ts}.GET./n8n/overdue-loans.` (empty body)
-- Returns: `[{ loanId, toolName, dueDate, daysOverdue, borrowerFirstName, borrowerEmail, reminderKey }]`, where `reminderKey = "overdue:{loanId}:{YYYY-MM-DD}"` (today, UTC).
-- Excludes loans that already have a `sent` reminder for today's key. Even if the workflow re-runs, nobody is reminded twice.
+- Returns: `[{ loanId, toolName, dueDate, daysOverdue, borrowerFirstName, borrowerEmail, reminderKey }]`, where `reminderKey = "overdue:{loanId}:{YYYY-MM-DD}"` (today, UTC), oldest due first and at most 100 per call.
+- Excludes loans that already have a `sent` reminder for today's key. Even if the workflow re-runs, nobody is reminded twice. A `failed` reminder doesn't count, so the next run tries again.
 
 ### `POST /n8n/reminder-status`
 
 - Body: `{ idempotencyKey, loanId, status: "sent" | "failed", channel, detail? }`
 - Signature string: `${ts}.${rawBody}`
-- Idempotent upsert into `automationEvents` by `idempotencyKey`. The same key returns `200 { duplicate: true }` without inserting.
+- Idempotent upsert into `automationEvents` by `idempotencyKey`, one row per key. A new key returns `200 { ok: true }`; the same key again returns `200 { duplicate: true }` and changes nothing, except that `sent` after `failed` updates the row (the retry worked).
+- Limits: a body over 16 KB gets `413` before any hashing. After the signature, the fields are checked (the key's format and that it names the given loan, `status`, a `channel` of 1 to 32 characters, a `detail` of at most 200); anything off gets `400` with an empty body.
 
 **Verification on every endpoint:** read the **raw** body text, check that the timestamp is within ±5 minutes, recompute the HMAC, compare in **constant time**, and only then parse the JSON. Reject with 401 on failure. The error must not reveal why.
 
