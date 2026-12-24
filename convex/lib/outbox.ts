@@ -1,11 +1,12 @@
+import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 
 /*
  * Queues a notification for n8n in the same transaction as the change that caused it, so the
- * two happen together or not at all (decision record 0002). Rows wait as `pending` until the
- * delivery action signs and sends them. The payload is the schema's fixed five fields: never
- * the note, the description or anyone's id.
+ * two happen together or not at all (decision record 0002), and schedules its delivery: a
+ * scheduled function only runs if the mutation commits. The payload is the schema's fixed five
+ * fields: never the note, the description or anyone's id.
  */
 
 export type NotificationType =
@@ -19,7 +20,7 @@ export async function enqueueNotification(
   recipient: Doc<"users">,
 ): Promise<void> {
   const now = Date.now();
-  await ctx.db.insert("outbox", {
+  const outboxId = await ctx.db.insert("outbox", {
     eventId: crypto.randomUUID(),
     eventType,
     payload: {
@@ -34,4 +35,5 @@ export async function enqueueNotification(
     nextAttemptAt: now,
     requestId: request._id,
   });
+  await ctx.scheduler.runAfter(0, internal.outbox.deliver, { outboxId });
 }

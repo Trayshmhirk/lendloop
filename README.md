@@ -78,6 +78,17 @@ npx convex env set N8N_TO_CONVEX_SECRET <value>
 
 Put the same two values in `.env.n8n`, along with `CONVEX_SITE_URL=https://<deployment>.convex.site`.
 
+The app runs without these: request notifications wait in the outbox and are sent once n8n is
+set up, and the signed endpoints refuse every call. To try the endpoints before n8n, sign calls
+from your terminal (the secret comes from your shell, never a file):
+
+```bash
+export N8N_TO_CONVEX_SECRET=<value>                 # PowerShell: $env:N8N_TO_CONVEX_SECRET = "<value>"
+node scripts/sign-request.mjs overdue               # 200 and the overdue loans
+node scripts/sign-request.mjs report <loanId> sent  # 200 { ok: true }, then { duplicate: true }
+node scripts/sign-request.mjs overdue --bad         # 401: signed with the wrong secret
+```
+
 ### 5. Start n8n and Mailpit
 
 ```bash

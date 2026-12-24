@@ -115,7 +115,8 @@ export default defineSchema({
     loanId: v.optional(v.id("loans")),
   })
     .index("by_eventId", ["eventId"])
-    .index("by_status", ["status"]),
+    // The sweep reads pending rows whose next attempt is due.
+    .index("by_status_next", ["status", "nextAttemptAt"]),
 
   automationEvents: defineTable({
     idempotencyKey: v.string(),
