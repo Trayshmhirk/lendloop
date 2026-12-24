@@ -429,11 +429,13 @@ Each request is a **row card**: a flat panel with a 1px border, _not_ a manila t
 
 ### 8.5 Admin (`/admin`)
 
-- Tabs: **Listings**, **Loans**, **Lenders**, **Automations**.
-- **Listings:** a table with Tool, Category, Lender (first name), Status and [Remove] (danger, with confirm + reason).
-- **Loans:** Tool, Borrower, Lender (first names), Dates, Status, plus filters (Active / Overdue / Returned).
-- **Lenders:** Name, Tools listed, Loans completed, and a Trusted lender toggle (a switch with a visible label).
-- **Automations:** recent outbox events and reminders with status, attempts and the last error, filterable to "Failed". This shows the reviewers your reliability work.
+- Tabs: **Listings**, **Loans**, **Lenders** (and **Automations** with the automation work), in the URL with each tab's filter (`?tab=loans&show=overdue`). Every tab stays mounted, so switching is instant.
+- **Data table:** a real `<table>` in a 12px panel from 1024px (header row on `paper`, 52px rows, tabular numbers), stacked label-and-value cards below. Pagination under it: Rows per page (10, 20, 50), "Rows 11–20", Previous and Next; Next loads the next block from the server only when the loaded rows run out. Changing a filter keeps the current rows on screen, faded, and goes back to page 1.
+- **Listings:** Show **Listed** / **Removed**. Tool (link), Category, Lender (with trusted badge), Status, Listed, and **Remove listing** (danger) behind a confirm that names the tool, asks for a reason (3–200 characters, kept for other admins) and says pending requests are declined (and that a loan in progress carries on). Removed rows show who removed it, when, and why.
+- **Loans:** Show **Active** / **Overdue** / **Returned**. Tool, Borrower, Lender (first names), the date badge, Status, Due back (red when overdue) or Returned, and **Mark as returned** on open loans, behind a confirm that says it records the admin as the one who closed it.
+- **Lenders:** Name (with an Admin badge), Tools listed, Loans completed (both capped at "99+"), Joined, and a **Trusted lender** switch with a visible label ("Trusted" / "Not trusted") and "Changed by Admin, 23 Dec" under it. The switch changes at once and rolls back with an error toast if refused.
+- **Automations** (with the automation work): recent outbox events and reminders with status, attempts and the last error, filterable to "Failed". This shows the reviewers your reliability work.
+- A non-admin opening `/admin` gets the no-access view from the server; no admin layout or data reaches them.
 - No emails anywhere in the admin UI (data minimisation).
 
 ### 8.6 Errors and edge pages
