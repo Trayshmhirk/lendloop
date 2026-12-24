@@ -17,6 +17,11 @@ it to n8n, and records the result: delivered, or retried with backoff (30 s, 2 m
 30 min) until it is marked `failed`, which the admin Automations view shows. Each event carries
 a stable `eventId`, so a retry is recognisable as the same event.
 
+Each attempt first claims its row (still pending and due, then leased for a minute), so two
+deliveries never send it at once, and a cron every 5 minutes picks up any due row a crash or a
+deploy left behind. The retry state is the row itself, not a retry component: the outbox
+already holds the attempts, the next attempt and the last error, and it's what admins see.
+
 ## Alternatives
 
 - Call n8n from the mutation: not possible in Convex, and it would tie the user's action to
@@ -31,3 +36,5 @@ a stable `eventId`, so a retry is recognisable as the same event.
 - The status change and the intent to notify are atomic: both happen or neither does.
 - Delivery is at-least-once; the receiving side treats `eventId` as the deduplication key.
 - Failures are visible in the product, not only in logs.
+- Until n8n is configured, rows wait as `pending`: the app works without it, and the queued
+  notifications go out once it's set up.
