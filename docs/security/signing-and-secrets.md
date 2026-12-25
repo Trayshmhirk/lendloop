@@ -33,8 +33,11 @@ kind, never the payload or the signature.
 
 - Each secret is 32 random bytes (`openssl rand -hex 32`). A leak in one direction does not let
   an attacker forge calls in the other.
-- They live in Convex environment variables and `.env.n8n`, which is git-ignored. n8n Code nodes
-  read them through `$env`, so they never appear in a node parameter or an exported workflow.
+- They live in Convex environment variables and in n8n **Crypto credentials**, encrypted in
+  n8n's database with `N8N_ENCRYPTION_KEY` (from the git-ignored `.env.n8n`). `npm run n8n:setup`
+  copies them from Convex into the credentials. Workflows can't read environment variables, so
+  no expression can reach the encryption key, and no secret appears in a node parameter or an
+  exported workflow (decision record 0004).
 - Exported workflow JSON is searched for secrets before it is committed. Credential references
   appear only as names and IDs.
 - Secret scanning runs in three places: `secretlint` on every staged file in the pre-commit

@@ -13,7 +13,8 @@ import { SIGNATURE_HEADER, TIMESTAMP_HEADER, sign, signedString } from "./lib/hm
  */
 
 const LEASE_MS = 60 * 1000;
-const TIMEOUT_MS = 10 * 1000;
+/** Well under the lease, so an attempt never outlives its claim. */
+const TIMEOUT_MS = 30 * 1000;
 const MAX_ATTEMPTS = 5;
 /** Wait before attempts 2 to 5. */
 const BACKOFF_MS = [30 * 1000, 2 * 60 * 1000, 10 * 60 * 1000, 30 * 60 * 1000];

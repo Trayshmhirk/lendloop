@@ -1,0 +1,402 @@
+{
+  "id": "LLrequestNotify1",
+  "name": "LendLoop: request notification",
+  "nodes": [
+    {
+      "id": "webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 0],
+      "webhookId": "5e2b4a1c-7d3f-4e8a-9b6c-1f0d2e3a4b5c",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-request",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      }
+    },
+    {
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "appUrl",
+              "name": "appUrl",
+              "value": "__APP_URL__",
+              "type": "string"
+            },
+            {
+              "id": "fromEmail",
+              "name": "fromEmail",
+              "value": "LendLoop <notifications@lendloop.test>",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "includeBinary": true
+        }
+      }
+    },
+    {
+      "id": "read",
+      "name": "Read signed request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The signature covers the exact bytes Convex sent, so work from the raw body, never re-serialised\n// JSON. n8n lowercases header names.\nconst item = $input.first();\nconst headers = item.json.headers ?? {};\nconst raw = item.binary?.data\n  ? (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8')\n  : '';\nconst timestamp = String(headers['x-lendloop-timestamp'] ?? '');\nconst signature = String(headers['x-lendloop-signature'] ?? '');\nreturn [{ json: { raw, timestamp, signature, signedString: `${timestamp}.${raw}` } }];\n"
+      }
+    },
+    {
+      "id": "expected",
+      "name": "Expected signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [660, 0],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.signedString }}",
+        "dataPropertyName": "expected",
+        "encoding": "hex"
+      },
+      "credentials": {
+        "crypto": {
+          "id": "LLcredConvexToN8",
+          "name": "LendLoop Convex to n8n"
+        }
+      }
+    },
+    {
+      "id": "check",
+      "name": "Check signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 0],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Valid only if the timestamp is within five minutes and the signature matches. The comparison\n// always walks all 64 characters, so its timing says nothing about how much matched.\nconst { raw, timestamp, signature, expected } = $input.first().json;\nconst MAX_SKEW_MS = 5 * 60 * 1000;\nconst EVENT_TYPES = ['request.created', 'request.approved', 'request.declined', 'request.cancelled'];\n\nconst fresh = /^\\d{1,16}$/.test(timestamp) && Math.abs(Date.now() - Number(timestamp)) <= MAX_SKEW_MS;\nconst given = /^sha256=([0-9a-f]{64})$/.exec(signature)?.[1] ?? '';\nlet difference = given.length === 64 && expected.length === 64 ? 0 : 1;\nfor (let i = 0; i < 64; i++) {\n  difference |= (given.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);\n}\n\nlet event = null;\nif (fresh && difference === 0) {\n  try {\n    event = JSON.parse(raw);\n  } catch {\n    event = null;\n  }\n}\nconst valid =\n  !!event &&\n  typeof event.eventId === 'string' &&\n  EVENT_TYPES.includes(event.eventType) &&\n  typeof event.recipientEmail === 'string' &&\n  typeof event.recipientFirstName === 'string' &&\n  typeof event.toolName === 'string' &&\n  Number.isFinite(event.startDate) &&\n  Number.isFinite(event.endDate);\n\nreturn [{ json: { valid, event: valid ? event : null } }];\n"
+      }
+    },
+    {
+      "id": "valid",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1100, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "is-valid",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "seen",
+      "name": "Already sent?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1320, -100],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Convex sends again when it can't tell whether a delivery worked (a timeout, say), with the same\n// eventId. The workflow remembers the events it has emailed, so a repeat isn't emailed twice.\nconst { event } = $input.first().json;\nconst sent = $getWorkflowStaticData('global').sent ?? {};\nreturn [{ json: { event, repeat: Object.hasOwn(sent, event.eventId) } }];\n"
+      }
+    },
+    {
+      "id": "new",
+      "name": "New?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1540, -100],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "is-new",
+              "leftValue": "={{ $json.repeat }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "compose",
+      "name": "Compose email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1760, -200],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const DAY = 24 * 60 * 60 * 1000;\n// Loan dates are whole days stored as midnight UTC, so they're formatted in UTC like the app does.\nconst day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });\nfunction range(start, end) {\n  const days = Math.round((end - start) / DAY) + 1;\n  const count = `${days} ${days === 1 ? 'day' : 'days'}`;\n  return days === 1 ? `${day.format(start)} (${count})` : `${day.format(start)} to ${day.format(end)} (${count})`;\n}\n\n// One short plain-text email per event: first name, tool and dates, nothing else.\nconst { event } = $input.first().json;\nconst { appUrl } = $('Config').first().json;\nconst when = range(event.startDate, event.endDate);\nconst tool = event.toolName;\n\nconst emails = {\n  'request.created': {\n    subject: `Someone would like to borrow your ${tool}`,\n    body: `A neighbour would like to borrow your ${tool}, ${when}.\\n\\nApprove or decline it in LendLoop: ${appUrl}/requests`,\n  },\n  'request.approved': {\n    subject: `Your request for the ${tool} was approved`,\n    body: `Good news: your request to borrow the ${tool}, ${when}, was approved. Please return it by ${day.format(event.endDate)}.\\n\\nSee it in LendLoop: ${appUrl}/requests?tab=sent`,\n  },\n  'request.declined': {\n    subject: `Your request for the ${tool} wasn't approved`,\n    body: `Your request to borrow the ${tool}, ${when}, wasn't approved this time.\\n\\nThere are other tools on the board: ${appUrl}/tools`,\n  },\n  'request.cancelled': {\n    subject: `A request for your ${tool} was cancelled`,\n    body: `The neighbour who asked to borrow your ${tool}, ${when}, has cancelled. There's nothing you need to do.`,\n  },\n};\n\nconst { subject, body } = emails[event.eventType];\nreturn [{\n  json: {\n    to: event.recipientEmail,\n    subject,\n    text: `Hi ${event.recipientFirstName},\\n\\n${body}\\n\\nLendLoop`,\n    eventId: event.eventId,\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "send",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1980, -200],
+      "parameters": {
+        "fromEmail": "={{ $('Config').first().json.fromEmail }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "LLcredMailpitSMT",
+          "name": "Mailpit SMTP"
+        }
+      }
+    },
+    {
+      "id": "remember",
+      "name": "Remember event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2200, -200],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Recorded only once the email has gone, so a failed send is still retried. Keeps a week of\n// events (Convex stops retrying long before that), and never more than 1,000.\nconst WEEK = 7 * 24 * 60 * 60 * 1000;\nconst MAX_EVENTS = 1000;\nconst { eventId } = $('Compose email').first().json;\nconst data = $getWorkflowStaticData('global');\nconst now = Date.now();\nconst kept = Object.entries(data.sent ?? {})\n  .filter(([, at]) => now - at < WEEK)\n  .sort(([, a], [, b]) => b - a)\n  .slice(0, MAX_EVENTS - 1);\ndata.sent = Object.fromEntries([[eventId, now], ...kept]);\nreturn [{ json: { eventId } }];\n"
+      }
+    },
+    {
+      "id": "ok",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [2420, -200],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, eventId: $('Compose email').first().json.eventId }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "repeat",
+      "name": "Respond 200 (already sent)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1760, 20],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, eventId: $json.event.eventId, duplicate: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "refuse",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1320, 120],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Read signed request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read signed request": {
+      "main": [
+        [
+          {
+            "node": "Expected signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expected signature": {
+      "main": [
+        [
+          {
+            "node": "Check signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check signature": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Already sent?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose email": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Remember event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already sent?": {
+      "main": [
+        [
+          {
+            "node": "New?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New?": {
+      "main": [
+        [
+          {
+            "node": "Compose email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 200 (already sent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remember event": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "LLerrorHandler01"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}
