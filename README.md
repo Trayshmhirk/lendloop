@@ -68,15 +68,17 @@ npx convex env set ADMIN_EMAILS you@example.com
 
 ### 4. Secrets for the n8n integration
 
+Two signing secrets, one per direction, each 32 random bytes:
+
 ```bash
-openssl rand -hex 32   # → CONVEX_TO_N8N_SECRET
+openssl rand -hex 32   # → CONVEX_TO_N8N_SECRET (Git Bash has openssl; or: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
 openssl rand -hex 32   # → N8N_TO_CONVEX_SECRET
 
 npx convex env set CONVEX_TO_N8N_SECRET <value>
 npx convex env set N8N_TO_CONVEX_SECRET <value>
 ```
 
-Put the same two values in `.env.n8n`, along with `CONVEX_SITE_URL=https://<deployment>.convex.site`.
+They're set on Convex only: step 5 reads them from there into n8n, so there's nothing to copy.
 
 The app runs without these: request notifications wait in the outbox and are sent once n8n is
 set up, and the signed endpoints refuse every call. To try the endpoints before n8n, sign calls
@@ -91,25 +93,46 @@ node scripts/sign-request.mjs overdue --bad         # 401: signed with the wrong
 
 ### 5. Start n8n and Mailpit
 
+With Docker Desktop running, make `.env.n8n` at the repo root with two more random values:
+
 ```bash
-openssl rand -hex 32       # → N8N_ENCRYPTION_KEY in .env.n8n
-cd n8n
-docker compose up -d       # n8n at http://localhost:5678, Mailpit inbox at http://localhost:8025
+N8N_ENCRYPTION_KEY=<openssl rand -hex 32>       # encrypts n8n's stored credentials
+N8N_RUNNERS_AUTH_TOKEN=<openssl rand -hex 32>   # lets the task runner connect to n8n
 ```
 
-1. Create the n8n owner account on first launch.
-2. Create an SMTP credential named exactly **`Mailpit SMTP`**: host `mailpit`, port `1025`, SSL/TLS off, no user or password.
-3. Import the workflows from `n8n/workflows/`: `request-notification.json`, `overdue-reminders.json`, `error-handler.json`.
-4. In both main workflows, go to **Settings → Error workflow** and select `error-handler`.
-5. Activate all three workflows.
+Then:
+
+```bash
+npm run n8n:up      # starts n8n, its task runner and Mailpit, and waits until they're healthy
+npm run n8n:setup   # creates the credentials, imports the three workflows and publishes them
+```
+
+`n8n:setup` reads the two signing secrets, the admin address (`ADMIN_EMAILS`) and the site URL
+from your Convex deployment, so no secret is typed or stored in a workflow. It's safe to run
+again after pulling new workflow changes.
+
+- n8n: <http://localhost:5678> (create the owner account on first visit to see the workflows
+  and their runs)
+- Mailpit, where every email lands: <http://localhost:8025>
+- Stop with `npm run n8n:down` (workflows, credentials and emails are kept), then quit Docker
+  Desktop. `npm run n8n:logs` follows the logs.
 
 ### 6. Connect Convex → n8n
 
-Convex runs in the cloud, so expose your local n8n:
+Convex runs in the cloud, so it reaches your local n8n through a tunnel. A quick Cloudflare
+tunnel needs no account, but gets a new address each time it starts:
 
 ```bash
-cloudflared tunnel --url http://localhost:5678    # or: ngrok http 5678
+cloudflared tunnel --url http://localhost:5678
 npx convex env set N8N_REQUEST_WEBHOOK_URL https://<tunnel-host>/webhook/lendloop-request
+```
+
+Notifications queued while the tunnel was down are delivered by the outbox sweep within five
+minutes of the new address being set. When you stop for the day, remove the address so new
+notifications wait instead of retrying against a dead tunnel and failing:
+
+```bash
+npx convex env remove N8N_REQUEST_WEBHOOK_URL
 ```
 
 ### 7. Run the app
@@ -132,18 +155,18 @@ and a dependency audit. CI repeats all of it and scans the full git history for 
 
 ## Environment variables
 
-| Variable                            | Where                   | Description                                                            |
-| ----------------------------------- | ----------------------- | ---------------------------------------------------------------------- |
-| `NEXT_PUBLIC_CONVEX_URL`            | `.env.local`            | Convex deployment URL (written by `npx convex dev`)                    |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `.env.local`            | Clerk publishable key                                                  |
-| `CLERK_SECRET_KEY`                  | `.env.local`            | Clerk secret key                                                       |
-| `CLERK_JWT_ISSUER_DOMAIN`           | Convex env              | Clerk issuer, used by Convex to validate JWTs                          |
-| `ADMIN_EMAILS`                      | Convex env              | Comma-separated emails that get the admin role                         |
-| `N8N_REQUEST_WEBHOOK_URL`           | Convex env              | Public URL of the request-notification webhook                         |
-| `CONVEX_TO_N8N_SECRET`              | Convex env + `.env.n8n` | HMAC secret, Convex → n8n                                              |
-| `N8N_TO_CONVEX_SECRET`              | Convex env + `.env.n8n` | HMAC secret, n8n → Convex                                              |
-| `CONVEX_SITE_URL`                   | `.env.n8n`              | `https://<deployment>.convex.site`, base URL for Convex HTTP endpoints |
-| `N8N_ENCRYPTION_KEY`                | `.env.n8n`              | Encrypts n8n's stored credentials                                      |
+| Variable                            | Where        | Description                                                             |
+| ----------------------------------- | ------------ | ----------------------------------------------------------------------- |
+| `NEXT_PUBLIC_CONVEX_URL`            | `.env.local` | Convex deployment URL (written by `npx convex dev`)                     |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `.env.local` | Clerk publishable key                                                   |
+| `CLERK_SECRET_KEY`                  | `.env.local` | Clerk secret key                                                        |
+| `CLERK_JWT_ISSUER_DOMAIN`           | Convex env   | Clerk issuer, used by Convex to validate JWTs                           |
+| `ADMIN_EMAILS`                      | Convex env   | Comma-separated emails that get the admin role                          |
+| `N8N_REQUEST_WEBHOOK_URL`           | Convex env   | Public URL of the request-notification webhook                          |
+| `CONVEX_TO_N8N_SECRET`              | Convex env   | HMAC secret, Convex → n8n; `n8n:setup` copies it into an n8n credential |
+| `N8N_TO_CONVEX_SECRET`              | Convex env   | HMAC secret, n8n → Convex; `n8n:setup` copies it into an n8n credential |
+| `N8N_ENCRYPTION_KEY`                | `.env.n8n`   | Encrypts n8n's stored credentials                                       |
+| `N8N_RUNNERS_AUTH_TOKEN`            | `.env.n8n`   | Shared token between n8n and its task runner                            |
 
 `.env.local` and `.env.n8n` are git-ignored. `.env.example` lists every variable with placeholder values.
 
@@ -178,7 +201,7 @@ Full details are in [`docs/`](./docs/README.md).
 - **The public page exposes no personal data:** only tool name and category.
 - **Minimal payloads.** Webhooks carry only what the notification needs: first name, email, tool name and dates.
 - **Signed, time-bound requests** in both directions, with separate secrets per direction.
-- **No secrets in code or in exported workflows.** Secrets live in Convex env vars and n8n env/credentials. The exported JSON was checked before committing.
+- **No secrets in code or in exported workflows.** Signing secrets live in Convex env vars and in n8n's encrypted credentials; workflows can't read environment variables. The exported JSON holds only credential names, and CI scans every file for secrets.
 - **Input validation** on every Convex function (types, enums, lengths, date rules).
 - **Atomic state changes.** Approving a request, creating the loan and updating the tool happen in one mutation.
 - **Logs without sensitive data.** Errors log the event ID and reason, never the payload or secrets.
