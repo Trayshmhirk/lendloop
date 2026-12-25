@@ -17,6 +17,10 @@
     "format:check": "prettier --check .",
     "secrets:check": "secretlint \"**/*\" --secretlintignore .gitignore",
     "audit": "npm audit --omit=dev --audit-level=high",
+    "n8n:up": "docker compose -f n8n/docker-compose.yml --env-file .env.n8n up -d --wait",
+    "n8n:setup": "node n8n/setup.mjs",
+    "n8n:down": "docker compose -f n8n/docker-compose.yml --env-file .env.n8n down",
+    "n8n:logs": "docker compose -f n8n/docker-compose.yml --env-file .env.n8n logs -f --tail=100",
     "prepare": "husky"
   },
   "dependencies": {
