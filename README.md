@@ -196,6 +196,7 @@ and a dependency audit. CI repeats all of it and scans the full git history for 
 | `NEXT_PUBLIC_CONVEX_URL`            | `.env.local` | Convex deployment URL (written by `npx convex dev`)                     |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `.env.local` | Clerk publishable key                                                   |
 | `CLERK_SECRET_KEY`                  | `.env.local` | Clerk secret key                                                        |
+| `CONVEX_DEPLOY_KEY`                 | Vercel only  | Production deploy key; the build pushes Convex functions with it        |
 | `CLERK_JWT_ISSUER_DOMAIN`           | Convex env   | Clerk issuer, used by Convex to validate JWTs                           |
 | `ADMIN_EMAILS`                      | Convex env   | Comma-separated emails that get the admin role                          |
 | `N8N_REQUEST_WEBHOOK_URL`           | Convex env   | Public URL of the request-notification webhook                          |

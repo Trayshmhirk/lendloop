@@ -3,6 +3,7 @@
 //
 //   npm run seed          create the demo neighbours and their board
 //   npm run seed:reset    remove them and everything that involves them
+//   add -- --prod         to do either on the production deployment (the live demo)
 //
 // 1. Creates (or finds) three Clerk users with `+clerk_test` addresses through Clerk's Backend
 //    API: Ada lends, Tunde borrows, Kemi is the admin. Clerk sends no email to these addresses;
@@ -84,12 +85,14 @@ async function clerkUser({ email, firstName }) {
 }
 
 const reset = process.argv.includes("--reset");
+// The live demo: the same Clerk development instance, the Convex production deployment.
+const target = process.argv.includes("--prod") ? ["--prod"] : [];
 const secretKey = envLocal("CLERK_SECRET_KEY");
 
 if (reset) {
   const emails = Object.values(DEMO_USERS).map((user) => user.email);
   console.log("Removing the demo neighbours from Convex…");
-  console.log(convex("run", "seed:reset", JSON.stringify({ emails })));
+  console.log(convex("run", "seed:reset", JSON.stringify({ emails }), ...target));
   process.exit(0);
 }
 
@@ -105,10 +108,10 @@ for (const [role, user] of Object.entries(DEMO_USERS)) {
 }
 
 console.log("Filling the board in Convex…");
-const outcome = convex("run", "seed:demo", JSON.stringify(args));
+const outcome = convex("run", "seed:demo", JSON.stringify(args), ...target);
 
 // Empty when ADMIN_EMAILS isn't set yet; the hint below covers that.
-const lookup = convexCli("env", "get", "ADMIN_EMAILS");
+const lookup = convexCli("env", "get", "ADMIN_EMAILS", ...target);
 const adminEmails = lookup.status === 0 ? lookup.stdout.trim() : "";
 const adminListed = adminEmails
   .toLowerCase()
@@ -128,7 +131,7 @@ Sign in with one of these addresses and the code 424242:
       : `
 
 The admin needs to be in ADMIN_EMAILS (keep any addresses already there, comma-separated):
-  npx convex env set ADMIN_EMAILS ${adminEmails ? `${adminEmails},` : ""}${DEMO_USERS.admin.email}`
+  npx convex env set${target.length ? " --prod" : ""} ADMIN_EMAILS ${adminEmails ? `${adminEmails},` : ""}${DEMO_USERS.admin.email}`
   }
 
-Remove the demo data with: npm run seed:reset`);
+Remove the demo data with: npm run seed:reset${target.length ? " -- --prod" : ""}`);
