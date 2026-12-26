@@ -20,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { describedBy, Field, FormError, SlowNotice } from "@/components/tools/field";
+import { useAuthReady } from "@/hooks/use-auth-ready";
 import { OFFLINE_MESSAGE, useOffline } from "@/hooks/use-connection";
 import { errorMessage } from "@/lib/app-error";
 import { dateInputToUtc, daysInclusive, formatDay, localTodayInput } from "@/lib/dates";
@@ -48,6 +49,7 @@ export function RequestDialog({
   const [sending, setSending] = useState(false);
   const offline = useOffline(1500);
 
+  const authReady = useAuthReady();
   const create = useMutation(api.requests.create).withOptimisticUpdate((store, { toolId }) => {
     const pending = store.getQuery(api.requests.myPendingToolIds, {});
     if (pending !== undefined && !pending.includes(toolId)) {
@@ -81,6 +83,7 @@ export function RequestDialog({
     }
     setSending(true);
     try {
+      await authReady();
       await create({
         toolId: tool._id,
         startDate: dates.start,

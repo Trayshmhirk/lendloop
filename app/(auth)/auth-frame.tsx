@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { AuthLoader } from "@/components/auth-loader";
 import { sameSitePath } from "@/lib/safe-redirect";
+import { HideWhenSignedIn } from "./hide-when-signed-in";
 
 /**
  * Where to go after signing in: the `redirect_url` the visitor arrived with when it points at this
@@ -18,14 +19,16 @@ export async function afterAuthUrl(
 
 /**
  * Clerk's card with the loader behind it, in one grid cell. Clerk draws nothing while its form
- * mounts and again for a moment after a successful sign-in, while it moves on; the loader shows
- * through then, instead of an empty page.
+ * mounts, and the card is taken away once the visitor is signed in, while Clerk moves on; the
+ * loader shows through then, instead of an empty page or Clerk's first step again.
  */
 export function AuthFrame({ children }: { children: ReactNode }) {
   return (
     <div className="grid place-items-center *:col-start-1 *:row-start-1">
       <AuthLoader decorative />
-      <div className="relative">{children}</div>
+      <HideWhenSignedIn>
+        <div className="relative">{children}</div>
+      </HideWhenSignedIn>
     </div>
   );
 }

@@ -20,6 +20,7 @@ import { LoadingFallback, Skeleton } from "@/components/skeletons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RequestCard } from "@/components/requests/request-card";
+import { useAuthReady } from "@/hooks/use-auth-ready";
 import { useLiveList } from "@/hooks/use-live-list";
 import { OFFLINE_MESSAGE, useOffline } from "@/hooks/use-connection";
 import { errorMessage } from "@/lib/app-error";
@@ -321,6 +322,7 @@ function RowsSkeleton({ count = 3 }: { count?: number }) {
  */
 function useRequestActions() {
   const offline = useOffline(1500);
+  const authReady = useAuthReady();
   const setStatus =
     (status: RequestView["status"]) =>
     (store: OptimisticLocalStore, { requestId }: { requestId: Id<"requests"> }) =>
@@ -357,6 +359,8 @@ function useRequestActions() {
       return;
     }
     try {
+      // A click right after the page appears waits the moment it takes the session to arrive.
+      await authReady();
       await work();
       toast.success(success);
     } catch (error) {
