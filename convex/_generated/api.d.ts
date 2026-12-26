@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as activity from "../activity.js";
+import type * as automations from "../automations.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as lib_auth from "../lib/auth.js";
@@ -15,6 +17,7 @@ import type * as lib_dates from "../lib/dates.js";
 import type * as lib_errors from "../lib/errors.js";
 import type * as lib_hmac from "../lib/hmac.js";
 import type * as lib_lifecycle from "../lib/lifecycle.js";
+import type * as lib_notifications from "../lib/notifications.js";
 import type * as lib_outbox from "../lib/outbox.js";
 import type * as lib_paging from "../lib/paging.js";
 import type * as lib_rate_limits from "../lib/rate_limits.js";
@@ -33,6 +36,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  activity: typeof activity;
+  automations: typeof automations;
   crons: typeof crons;
   http: typeof http;
   "lib/auth": typeof lib_auth;
@@ -40,6 +45,7 @@ declare const fullApi: ApiFromModules<{
   "lib/errors": typeof lib_errors;
   "lib/hmac": typeof lib_hmac;
   "lib/lifecycle": typeof lib_lifecycle;
+  "lib/notifications": typeof lib_notifications;
   "lib/outbox": typeof lib_outbox;
   "lib/paging": typeof lib_paging;
   "lib/rate_limits": typeof lib_rate_limits;

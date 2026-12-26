@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { loanDatesProblem } from "@/convex/lib/dates";
 import {
   dateInputToUtc,
+  daysAgoPhrase,
   daysInclusive,
   daysOverdue,
   formatDay,
   formatRange,
+  formatWhen,
   localTodayInput,
 } from "@/lib/dates";
 
@@ -52,5 +54,30 @@ describe("showing dates", () => {
     expect(daysOverdue(day(12, 18), now)).toBe(3);
     expect(daysOverdue(day(12, 21), now)).toBe(0);
     expect(daysOverdue(day(12, 25), now)).toBe(0);
+  });
+});
+
+describe("moments in the activity timeline", () => {
+  // Built in the machine's own time zone, like the helpers read them.
+  const local = (date: number, hour: number, minute = 0) =>
+    new Date(2026, 11, date, hour, minute).getTime();
+  const at = local(26, 15, 0);
+
+  it("always shows the time, after today, yesterday or how many days ago", () => {
+    expect(formatWhen(at - 20 * 1000, at)).toBe("Today · 14:59");
+    expect(formatWhen(local(26, 9, 5), at)).toBe("Today · 09:05");
+    expect(formatWhen(local(25, 23, 30), at)).toBe("Yesterday · 23:30");
+    expect(formatWhen(local(20, 10), at)).toBe("6 days ago · 10:00");
+  });
+
+  it("shows the date and time from a week back, with the year when it's another year", () => {
+    expect(formatWhen(local(19, 14, 5), at)).toBe("19 Dec, 14:05");
+    expect(formatWhen(new Date(2025, 11, 12, 8, 30).getTime(), at)).toBe("12 Dec 2025, 08:30");
+  });
+
+  it("phrases how long ago a reminder went", () => {
+    expect(daysAgoPhrase(local(26, 9), at)).toBe("today");
+    expect(daysAgoPhrase(local(25, 9), at)).toBe("yesterday");
+    expect(daysAgoPhrase(local(23, 9), at)).toBe("3 days ago");
   });
 });

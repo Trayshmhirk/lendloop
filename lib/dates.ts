@@ -75,3 +75,55 @@ const momentFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "
 export function formatMoment(ms: number): string {
   return momentFormat.format(ms);
 }
+
+const exactFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const dayTimeFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+/** Calendar days between two moments in the viewer's time zone: yesterday 23:59 to now is 1. */
+function localDaysBetween(earlier: number, later: number): number {
+  const day = (ms: number) => {
+    const d = new Date(ms);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  };
+  return Math.round((day(later) - day(earlier)) / DAY);
+}
+
+/**
+ * When something happened, for the activity timeline, always with its time so nothing hides
+ * behind a hover: "Today · 14:05", "Yesterday · 21:36", "3 days ago · 18:30", then
+ * "12 Dec, 14:05" from a week back ("12 Dec 2025, 14:05" in another year). Viewer's time zone.
+ */
+export function formatWhen(ms: number, now = Date.now()): string {
+  const days = localDaysBetween(ms, now);
+  const time = timeFormat.format(ms);
+  if (days <= 0) return `Today · ${time}`;
+  if (days === 1) return `Yesterday · ${time}`;
+  if (days < 7) return `${days} days ago · ${time}`;
+  const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear();
+  return (sameYear ? dayTimeFormat : exactFormat).format(ms);
+}
+
+/** The exact moment: "26 Dec 2026, 10:52". Viewer's time zone. */
+export function formatExact(ms: number): string {
+  return exactFormat.format(ms);
+}
+
+/** "today", "yesterday" or "3 days ago", for "A reminder was sent today." */
+export function daysAgoPhrase(ms: number, now = Date.now()): string {
+  const days = localDaysBetween(ms, now);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  return `${days} days ago`;
+}

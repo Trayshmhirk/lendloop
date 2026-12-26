@@ -94,6 +94,7 @@ export const recordDelivered = internalMutation({
       status: "delivered",
       attempts: row.attempts + 1,
       lastError: undefined,
+      deliveredAt: now,
     });
     const idempotencyKey = `notify:${row.eventId}`;
     const existing = await ctx.db
