@@ -22,3 +22,6 @@ playwright-report/
 # OS and editors
 .DS_Store
 Thumbs.db
+
+# Vercel CLI link (project and team ids)
+.vercel
