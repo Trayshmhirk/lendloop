@@ -251,21 +251,21 @@ Full details are in [`docs/`](./docs/README.md).
 - **Atomic state changes.** Approving a request, creating the loan and updating the tool happen in one mutation.
 - **Logs without sensitive data.** Errors log the event ID and reason, never the payload or secrets.
 
-<!-- Add anything specific you implemented or decided differently. -->
-
 ---
 
 ## Production notes: what I'd change
 
-- **Hosting:** Vercel for Next.js and Convex production deployments. Run n8n on AWS ECS/Fargate (or n8n Cloud) behind HTTPS, with Postgres instead of SQLite for n8n's own data.
-- **Secrets:** move to AWS Secrets Manager (or similar), with rotation, and support two active secrets during rotation.
-- **Notifications:** a real email provider (SES or Resend) with templates, plus user notification preferences.
-- **Observability:** Sentry for the app, alerts on outbox `failed` events and on error-workflow runs, plus structured logs and dashboards (for example Datadog).
-- **Abuse protection:** rate limits on request creation, reporting of listings, and moderation tools.
-- **Audit trail:** an append-only audit log of admin actions (removals, Trusted Lender changes), which matters even more in compliance-heavy domains.
-- **Data retention:** delete or anonymize old loans and automation events after a set period.
-- **Testing:** unit tests for the auth helpers and state transitions, plus integration tests for the HMAC endpoints and idempotency.
-- **Webhook hardening:** dedupe on `eventId` on the n8n side and IP allow-listing where possible.
+Already in place: server-side authorization, signed requests in both directions, idempotent write-backs, rate limits on listing and requesting, retries with an error workflow, and unit, integration and end-to-end tests. For real users, I'd add:
+
+- **Hosting:** Vercel and a Convex production deployment for the app; n8n on AWS ECS/Fargate behind HTTPS, with RDS Postgres instead of SQLite for its own data, in private subnets.
+- **Identity:** Clerk on its production instance with the organization's domain, MFA for admins, and admin roles managed in one place rather than an env var. On an all-AWS stack, Cognito fills the same role.
+- **Secrets:** AWS Secrets Manager with scheduled rotation, and both signing endpoints accepting the old and new secret for a short overlap, so rotating never drops a request.
+- **Email:** SES out of its sandbox, on a verified domain with SPF, DKIM and DMARC, plus a preference to turn each kind of email off.
+- **Observability:** Sentry for the app, structured logs shipped to Datadog or CloudWatch, and alerts on outbox notifications that end in `failed` and on every error-workflow run.
+- **Audit trail:** removals, trust changes and admin returns already record who and when; I'd add an append-only audit log in the app, and CloudTrail for changes to the infrastructure, which matters even more in compliance-heavy domains.
+- **Data retention:** delete or anonymize old loans, notification records and automation events after a set period, and let people delete their account and data.
+- **Abuse:** reporting a listing, and moderation tools for admins.
+- **Webhooks:** IP allow-listing between Convex and n8n where the hosts allow it.
 
 ---
 
@@ -274,8 +274,6 @@ Full details are in [`docs/`](./docs/README.md).
 - Notifications are sent as **real emails to Mailpit**, a local inbox, so nothing leaves the machine. Switching to a real provider only changes the n8n SMTP credential.
 - Dates are whole days in UTC. The UI shows local time.
 - Soft delete for admin removals, so loan history stays intact.
-
-<!-- Add your own assumptions here. -->
 
 ---
 
