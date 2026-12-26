@@ -138,14 +138,50 @@ npx convex env remove N8N_REQUEST_WEBHOOK_URL
 ### 7. Run the app
 
 ```bash
-npm run dev                # http://localhost:3000 (keep `npx convex dev` running too)
+npm run dev                # http://localhost:3800 (keep `npx convex dev` running too)
 ```
+
+To start with a lived-in board instead of an empty one, add the demo neighbours:
+
+```bash
+npm run seed               # three demo accounts, ten listings, a pending request, loans (one overdue)
+```
+
+It creates three users in your Clerk development instance with `+clerk_test` addresses, which
+Clerk sends no email to: sign in with the address and the code `424242`.
+
+| Address                        | Who                                                    |
+| ------------------------------ | ------------------------------------------------------ |
+| `ada+clerk_test@example.com`   | Ada lends; a request is waiting for her answer         |
+| `tunde+clerk_test@example.com` | Tunde borrows; one of his loans is overdue             |
+| `kemi+clerk_test@example.com`  | Kemi is the admin, once her address is in ADMIN_EMAILS |
+
+The script prints the `ADMIN_EMAILS` command for Kemi if she isn't there yet. It's safe to run
+again, refuses a live Clerk key, and `npm run seed:reset` removes the demo neighbours and
+everything involving them (their Clerk accounts stay, and are reused next time).
 
 ### 8. Run the tests
 
 ```bash
 npm test                   # Vitest + convex-test: authorization, state transitions, HMAC, idempotency
 ```
+
+The end-to-end check runs in a real browser against your own deployment, so it stays local
+(CI has no Convex or Clerk to run it against). Once:
+
+```bash
+npx playwright install chromium
+```
+
+Then, with `npx convex dev` running:
+
+```bash
+npm run e2e                # resets and re-seeds the demo data, then runs the specs in e2e/
+```
+
+It borrows, approves and returns a tool across two signed-in neighbours, and scans the landing
+page, Browse, a tool, My listings, Requests and every Admin tab with axe, failing on any serious
+or critical accessibility issue. It starts the dev server itself if one isn't running.
 
 Git hooks install with `npm install`: each commit is formatted, linted, type-checked and scanned
 for secrets, and its message is checked against Conventional Commits; each push runs the tests
@@ -174,13 +210,22 @@ and a dependency audit. CI repeats all of it and scans the full git history for 
 
 ## Try it (demo script)
 
-1. Open `/` signed out: tagline plus available tools, with no owner details.
-2. Sign in as **User A** and list a tool. In another browser, sign in as **User B** and request it.
-3. In n8n → Executions, see the **request-notification** run with the signature verified. User A's email appears in Mailpit (`http://localhost:8025`).
-4. As User A, approve it. User B gets notified and the tool shows **On loan**.
-5. To test overdue reminders, set a loan's `dueDate` to yesterday in the Convex dashboard. Run **overdue-reminders** manually, then see the reminder and "Reminder sent" on the loan. Run it again: no duplicate.
-6. Send a webhook with a bad signature: you get **401**.
-7. Stop n8n and create a request: the outbox retries, then shows **failed** in the admin view.
+With `npm run seed` done, n8n running and the tunnel set (steps 5 and 6):
+
+1. Open `/` signed out: the tagline and the available tools, with no owner details.
+2. In one browser sign in as **Tunde**, in another as **Ada** (code `424242` for both). As Tunde,
+   request one of Ada's tools.
+3. In n8n → Executions, see the **request-notification** run with the signature verified. Ada's
+   email appears in Mailpit (`http://localhost:8025`).
+4. As Ada, approve it. Tunde gets an email, the tool shows **On loan**, and the request's
+   **Activity** lists each step and email.
+5. Tunde's Pressure washer loan is already overdue. Run **overdue-reminders** in n8n: the reminder
+   arrives in Mailpit and the loan's line says "A reminder was sent today". Run it again: no
+   duplicate.
+6. Send a request with a bad signature: you get **401**
+   (`node scripts/sign-request.mjs overdue --bad`, from step 4).
+7. Stop n8n and request a tool: the notification retries, then shows **Failed** on Kemi's
+   Admin → **Automations** tab, where **Try again** sends it once n8n is back.
 
 ---
 
@@ -239,8 +284,11 @@ Full details are in [`docs/`](./docs/README.md).
 ```txt
 app/            Next.js routes and pages
 components/     UI components
-convex/         schema, auth helpers, queries/mutations/actions, HTTP endpoints
-n8n/            docker-compose.yml and exported workflows
+convex/         schema, auth helpers, queries/mutations/actions, HTTP endpoints, demo seed
+n8n/            docker-compose.yml, setup script and exported workflows
+scripts/        the demo seed and a request signer for trying the endpoints by hand
+tests/          Vitest + convex-test suites
+e2e/            Playwright: the happy path and the accessibility scan
 docs/           product, architecture, design, integration and security docs
 ```
 

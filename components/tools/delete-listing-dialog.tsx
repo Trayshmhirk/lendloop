@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FormError, SlowNotice } from "@/components/tools/field";
+import { useAuthReady } from "@/hooks/use-auth-ready";
 import { OFFLINE_MESSAGE, useOffline } from "@/hooks/use-connection";
 import { errorMessage } from "@/lib/app-error";
 
@@ -28,6 +29,7 @@ export function DeleteListingDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const authReady = useAuthReady();
   const remove = useMutation(api.tools.remove);
   const [deleting, setDeleting] = useState(false);
   const offline = useOffline(1500);
@@ -41,6 +43,7 @@ export function DeleteListingDialog({
     }
     setDeleting(true);
     try {
+      await authReady();
       await remove({ toolId: tool._id });
       toast.success("Listing deleted");
       onOpenChange(false);

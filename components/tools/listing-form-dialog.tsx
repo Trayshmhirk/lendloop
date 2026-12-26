@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { describedBy, Field, FormError, SlowNotice } from "@/components/tools/field";
+import { useAuthReady } from "@/hooks/use-auth-ready";
 import { OFFLINE_MESSAGE, useOffline } from "@/hooks/use-connection";
 import { errorMessage } from "@/lib/app-error";
 import { CATEGORIES } from "@/lib/categories";
@@ -99,6 +100,7 @@ export function ListingFormDialog({
   const [saving, setSaving] = useState(false);
   const offline = useOffline(1500);
   const router = useRouter();
+  const authReady = useAuthReady();
   const create = useMutation(api.tools.create);
   const update = useMutation(api.tools.update);
 
@@ -131,6 +133,7 @@ export function ListingFormDialog({
     }
     setSaving(true);
     try {
+      await authReady();
       if (tool) {
         await update({ toolId: tool._id, ...fields });
         toast.success("Changes saved");

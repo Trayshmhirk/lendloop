@@ -25,6 +25,7 @@ import { TrustedBadge } from "@/components/trusted-badge";
 import { RadioGroup, RadioGroupChip } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuthReady } from "@/hooks/use-auth-ready";
 import { useLiveList } from "@/hooks/use-live-list";
 import { OFFLINE_MESSAGE, useOffline } from "@/hooks/use-connection";
 import {
@@ -452,6 +453,7 @@ function LendersPanel({ initial }: { initial?: NeighbourView[] }) {
  */
 function TrustedSwitch({ neighbour }: { neighbour: NeighbourView }) {
   const offline = useOffline(1500);
+  const authReady = useAuthReady();
   const [busy, setBusy] = useState(false);
   const setTrusted = useMutation(api.users.setTrusted).withOptimisticUpdate(
     (store, { userId, trusted }) =>
@@ -468,6 +470,7 @@ function TrustedSwitch({ neighbour }: { neighbour: NeighbourView }) {
     }
     setBusy(true);
     try {
+      await authReady();
       await setTrusted({ userId: neighbour._id, trusted });
       toast.success(
         trusted

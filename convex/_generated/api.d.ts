@@ -26,6 +26,7 @@ import type * as loans from "../loans.js";
 import type * as outbox from "../outbox.js";
 import type * as reminders from "../reminders.js";
 import type * as requests from "../requests.js";
+import type * as seed from "../seed.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
@@ -54,6 +55,7 @@ declare const fullApi: ApiFromModules<{
   outbox: typeof outbox;
   reminders: typeof reminders;
   requests: typeof requests;
+  seed: typeof seed;
   tools: typeof tools;
   users: typeof users;
 }>;

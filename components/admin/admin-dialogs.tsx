@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { describedBy, Field, FormError, SlowNotice } from "@/components/tools/field";
+import { useAuthReady } from "@/hooks/use-auth-ready";
 import { OFFLINE_MESSAGE, useOffline } from "@/hooks/use-connection";
 import { errorMessage } from "@/lib/app-error";
 
@@ -32,6 +33,7 @@ export function RemoveListingDialog({
 }: {
   tool: { _id: Id<"tools">; name: string; status: string };
 }) {
+  const authReady = useAuthReady();
   const remove = useMutation(api.tools.adminRemove);
   const offline = useOffline(1500);
   const [open, setOpen] = useState(false);
@@ -57,6 +59,7 @@ export function RemoveListingDialog({
     }
     setBusy(true);
     try {
+      await authReady();
       await remove({ toolId: tool._id, reason });
       toast.success("Listing removed");
       setOpen(false);
@@ -135,6 +138,7 @@ export function AdminReturnDialog({
 }: {
   loan: { _id: Id<"loans">; tool: { name: string }; lender: { firstName: string } };
 }) {
+  const authReady = useAuthReady();
   const markReturned = useMutation(api.loans.markReturned);
   const offline = useOffline(1500);
   const [open, setOpen] = useState(false);
@@ -149,6 +153,7 @@ export function AdminReturnDialog({
     }
     setBusy(true);
     try {
+      await authReady();
       await markReturned({ loanId: loan._id });
       toast.success("Marked as returned");
       setOpen(false);
@@ -204,6 +209,7 @@ export function RetryNotificationDialog({
 }: {
   notification: { _id: Id<"outbox">; event: string; recipientFirstName: string };
 }) {
+  const authReady = useAuthReady();
   const retry = useMutation(api.automations.retry);
   const offline = useOffline(1500);
   const [open, setOpen] = useState(false);
@@ -219,6 +225,7 @@ export function RetryNotificationDialog({
     }
     setBusy(true);
     try {
+      await authReady();
       await retry({ outboxId: notification._id });
       toast.success("Notification queued");
       setOpen(false);
