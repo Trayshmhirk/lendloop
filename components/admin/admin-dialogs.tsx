@@ -194,3 +194,75 @@ export function AdminReturnDialog({
     </Dialog>
   );
 }
+
+/**
+ * "Try again" on a notification that gave up: it names the email and who it's for, and says the
+ * notification gets the usual five tries again.
+ */
+export function RetryNotificationDialog({
+  notification,
+}: {
+  notification: { _id: Id<"outbox">; event: string; recipientFirstName: string };
+}) {
+  const retry = useMutation(api.automations.retry);
+  const offline = useOffline(1500);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const email = notification.event.toLowerCase();
+
+  async function onConfirm() {
+    setError(null);
+    if (offline) {
+      setError(OFFLINE_MESSAGE);
+      return;
+    }
+    setBusy(true);
+    try {
+      await retry({ outboxId: notification._id });
+      toast.success("Notification queued");
+      setOpen(false);
+    } catch (caught) {
+      setError(errorMessage(caught, "queue the notification"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setError(null);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="secondary" size="dense">
+          Try again
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            Send the {email} to {notification.recipientFirstName} again?
+          </DialogTitle>
+          <DialogDescription>
+            It goes back in the outbox with five more tries, starting now. If n8n is still
+            unreachable, it waits and retries as before.
+          </DialogDescription>
+        </DialogHeader>
+        <FormError message={error} />
+        <DialogFooter>
+          <Button variant="secondary" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button loading={busy} onClick={onConfirm}>
+            Try again
+          </Button>
+        </DialogFooter>
+        <SlowNotice active={busy} />
+      </DialogContent>
+    </Dialog>
+  );
+}
