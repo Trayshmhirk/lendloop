@@ -21,6 +21,8 @@
     "n8n:setup": "node n8n/setup.mjs",
     "n8n:down": "docker compose -f n8n/docker-compose.yml --env-file .env.n8n down",
     "n8n:logs": "docker compose -f n8n/docker-compose.yml --env-file .env.n8n logs -f --tail=100",
+    "seed": "node scripts/seed.mjs",
+    "seed:reset": "node scripts/seed.mjs --reset",
     "prepare": "husky"
   },
   "dependencies": {
