@@ -176,11 +176,25 @@ starts. n8n → Convex calls use the public Convex site URL (`https://<deploymen
 
 ## Error handling summary
 
-| Failure                 | What happens                                     | Where it's visible                    |
-| ----------------------- | ------------------------------------------------ | ------------------------------------- |
-| n8n down / webhook 5xx  | Outbox retries with backoff, then marks `failed` | Admin view (outbox), Convex logs      |
-| Bad signature           | 401, nothing processed                           | n8n / Convex logs (no payload logged) |
-| Reminder send fails     | Write-back with `status: "failed"`               | Loan activity in the app              |
-| Write-back retried      | Idempotency key → no duplicate                   | `automationEvents` has one row        |
-| Any unhandled n8n error | Error workflow notifies the admin                | Error-handler run + notification      |
-| Unauthorized mutation   | Throws, no state change                          | Client toast + Convex logs            |
+| Failure                 | What happens                                                           | Where it's visible                                         |
+| ----------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
+| n8n down / webhook 5xx  | Outbox retries with backoff, then marks `failed`                       | Admin Automations tab, the request's activity, Convex logs |
+| Bad signature           | 401, nothing processed                                                 | n8n / Convex logs (no payload logged)                      |
+| Reminder send fails     | Write-back with `status: "failed"`; the next morning's run tries again | Admin Automations tab (Reminders), the loan's activity     |
+| Write-back retried      | Idempotency key → no duplicate                                         | `automationEvents` has one row                             |
+| Any unhandled n8n error | Error workflow notifies the admin                                      | Error-handler run + notification                           |
+| Unauthorized mutation   | Throws, no state change                                                | Client toast + Convex logs                                 |
+
+## What people see
+
+- **Neighbours:** each request card has an **Activity** timeline, read only when opened: the
+  request's steps, every email it caused ("Approval email sent to Tunde") and every reminder,
+  newest first. An email that hasn't gone through shows in overdue colours ("didn't go through
+  yet. It will retry automatically." while retrying, "couldn't be sent." once it gave up). An
+  overdue loan's status line adds the last reminder: "A reminder was sent today."
+- **Admins:** the **Automations** tab on `/admin` lists **Notifications** (every outbox row:
+  event, tool, recipient's first name, status, attempts of five, last error, queued, delivered
+  or next try) and **Reminders** (tool, borrower, day, status, detail), each filterable to
+  **Only failed**. A failed notification has **Try again**: it goes back to `pending` with no
+  attempts counted and a delivery starts at once, so it gets the usual five tries
+  (`automations.retry`, logged with the event ID). No email address appears anywhere.

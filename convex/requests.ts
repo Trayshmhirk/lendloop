@@ -38,6 +38,8 @@ export type RequestView = {
     dueDate: number;
     returnedAt: number | null;
     overdue: boolean;
+    /** The latest overdue reminder, read only while the loan is overdue. */
+    lastReminder: { status: Doc<"automationEvents">["status"]; at: number } | null;
   } | null;
 };
 
@@ -68,6 +70,15 @@ async function toViews(ctx: QueryCtx, requests: Doc<"requests">[]): Promise<Requ
             .withIndex("by_request", (q) => q.eq("requestId", request._id))
             .unique()
         : null;
+    const overdue = loan ? isOverdue(loan, now) : false;
+    const reminder =
+      loan && overdue
+        ? await ctx.db
+            .query("automationEvents")
+            .withIndex("by_loan", (q) => q.eq("loanId", loan._id))
+            .order("desc")
+            .first()
+        : null;
     views.push({
       _id: request._id,
       status: request.status,
@@ -92,7 +103,8 @@ async function toViews(ctx: QueryCtx, requests: Doc<"requests">[]): Promise<Requ
             status: loan.status,
             dueDate: loan.dueDate,
             returnedAt: loan.returnedAt ?? null,
-            overdue: isOverdue(loan, now),
+            overdue,
+            lastReminder: reminder ? { status: reminder.status, at: reminder.occurredAt } : null,
           }
         : null,
     });

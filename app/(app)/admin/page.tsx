@@ -8,6 +8,8 @@ import { LoadingFallback, Skeleton } from "@/components/skeletons";
 import {
   ADMIN_PAGE_SIZE,
   parseAdminTab,
+  parseAutomationsShow,
+  parseFailedOnly,
   parseListingsShow,
   parseLoansShow,
 } from "@/lib/admin-tabs";
@@ -21,7 +23,7 @@ export default function AdminPage({ searchParams }: PageProps<"/admin">) {
     <>
       <PageHeader
         title="Admin"
-        description="Every listing, every loan, and who's a trusted lender."
+        description="Every listing, every loan, who's a trusted lender, and how the automations are doing."
       />
       <Suspense fallback={<AdminFallback />}>
         <Admin searchParams={searchParams} />
@@ -57,10 +59,22 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
     });
     if ("data" in read) initial.loans = read.data.page;
     else refused = read.error === "FORBIDDEN";
-  } else {
+  } else if (tab === "lenders") {
     const read = await fetchAsViewer(api.users.list, { paginationOpts: firstPage });
     if ("data" in read) initial.lenders = read.data.page;
     else refused = read.error === "FORBIDDEN";
+  } else {
+    const failed = parseFailedOnly(params.failed);
+    const args = { failed, paginationOpts: firstPage };
+    if (parseAutomationsShow(params.show) === "reminders") {
+      const read = await fetchAsViewer(api.automations.adminReminders, args);
+      if ("data" in read) initial.reminders = read.data.page;
+      else refused = read.error === "FORBIDDEN";
+    } else {
+      const read = await fetchAsViewer(api.automations.adminNotifications, args);
+      if ("data" in read) initial.notifications = read.data.page;
+      else refused = read.error === "FORBIDDEN";
+    }
   }
 
   if (refused) return <ForbiddenView />;

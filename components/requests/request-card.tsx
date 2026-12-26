@@ -5,7 +5,8 @@ import type { RequestView } from "@/convex/requests";
 import { DateBadge } from "@/components/date-badge";
 import { StatusBadge, type Status } from "@/components/status-badge";
 import { TrustedBadge } from "@/components/trusted-badge";
-import { daysOverdue, formatDay, formatMoment } from "@/lib/dates";
+import { RequestActivity } from "@/components/requests/request-activity";
+import { daysAgoPhrase, daysOverdue, formatDay, formatMoment } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 /** What a request's badge says: its loan's state once it has one, else its own status. */
@@ -75,6 +76,7 @@ export function RequestCard({
         ) : null}
 
         <StatusLine request={request} side={side} />
+        <RequestActivity requestId={request._id} />
       </div>
 
       {actions ? (
@@ -112,8 +114,15 @@ function StatusLine({ request, side }: { request: RequestView; side: "incoming" 
   if (loan?.overdue) {
     const days = daysOverdue(loan.dueDate);
     const ago = `Due back ${days} ${days === 1 ? "day" : "days"} ago.`;
+    const reminder = loan.lastReminder
+      ? loan.lastReminder.status === "sent"
+        ? ` A reminder was sent ${daysAgoPhrase(loan.lastReminder.at)}.`
+        : " The reminder didn't go through yet. It will retry automatically."
+      : "";
     return line(
-      side === "sent" ? `${ago} Please return it to ${request.lender.firstName}.` : ago,
+      side === "sent"
+        ? `${ago}${reminder} Please return it to ${request.lender.firstName}.`
+        : `${ago}${reminder}`,
       "overdue",
     );
   }

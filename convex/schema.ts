@@ -113,10 +113,17 @@ export default defineSchema({
     nextAttemptAt: v.number(),
     requestId: v.optional(v.id("requests")),
     loanId: v.optional(v.id("loans")),
+    // Set when n8n acknowledged it; rows delivered before this field existed fall back to
+    // their creation time in the activity timeline.
+    deliveredAt: v.optional(v.number()),
   })
     .index("by_eventId", ["eventId"])
     // The sweep reads pending rows whose next attempt is due.
-    .index("by_status_next", ["status", "nextAttemptAt"]),
+    .index("by_status_next", ["status", "nextAttemptAt"])
+    // The admin view's failed notifications, newest queued first.
+    .index("by_status", ["status"])
+    // A request's emails, for its activity timeline.
+    .index("by_request", ["requestId"]),
 
   automationEvents: defineTable({
     idempotencyKey: v.string(),
@@ -130,5 +137,8 @@ export default defineSchema({
   })
     .index("by_key", ["idempotencyKey"])
     .index("by_loan", ["loanId"])
-    .index("by_request", ["requestId"]),
+    .index("by_request", ["requestId"])
+    // The admin Automations tab: reminders newest first, all or only the failed ones.
+    .index("by_kind", ["kind"])
+    .index("by_kind_status", ["kind", "status"]),
 });

@@ -6,12 +6,17 @@ import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
 import { optimisticallyUpdateValueInPaginatedQuery, useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
+import { AlertTriangle, Check, Hourglass, RotateCcw, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { AdminToolView } from "@/convex/tools";
 import type { NeighbourView } from "@/convex/users";
 import { AdminDataTable, adminColumns } from "@/components/admin/data-table";
-import { AdminReturnDialog, RemoveListingDialog } from "@/components/admin/admin-dialogs";
+import {
+  AdminReturnDialog,
+  RemoveListingDialog,
+  RetryNotificationDialog,
+} from "@/components/admin/admin-dialogs";
 import { DateBadge } from "@/components/date-badge";
 import { EmptyState } from "@/components/empty-state";
 import { ListErrorBoundary } from "@/components/list-error";
@@ -26,6 +31,8 @@ import {
   ADMIN_PAGE_SIZE,
   adminHref,
   parseAdminTab,
+  parseAutomationsShow,
+  parseFailedOnly,
   parseListingsShow,
   parseLoansShow,
   type AdminTab,
@@ -34,20 +41,31 @@ import {
 } from "@/lib/admin-tabs";
 import { errorMessage } from "@/lib/app-error";
 import { categoryBySlug } from "@/lib/categories";
-import { formatDay, formatMoment } from "@/lib/dates";
+import { formatDay, formatExact, formatMoment, formatWhen } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 
 /*
- * The admin page: Listings, Loans and Lenders tabs, each with its own filter, all in the URL.
+ * The admin page: Listings, Loans, Lenders and Automations tabs, each with its own filter, all in
+ * the URL.
  * Every tab stays mounted, so switching is instant and its rows stay live. Convex checks the
  * admin role on every call; this page only lays the answers out.
  */
 
 export type AdminLoanView = FunctionReturnType<typeof api.loans.listAll>["page"][number];
 
+export type AdminNotificationView = FunctionReturnType<
+  typeof api.automations.adminNotifications
+>["page"][number];
+export type AdminReminderView = FunctionReturnType<
+  typeof api.automations.adminReminders
+>["page"][number];
+
 export type InitialAdmin = {
   listings?: AdminToolView[];
   loans?: AdminLoanView[];
   lenders?: NeighbourView[];
+  notifications?: AdminNotificationView[];
+  reminders?: AdminReminderView[];
 };
 
 function replaceUrl(href: string) {
@@ -58,6 +76,7 @@ export function AdminView({ initial }: { initial: InitialAdmin }) {
   const params = useSearchParams();
   const tab = parseAdminTab(params.get("tab"));
   const show = params.get("show");
+  const failed = params.get("failed");
 
   return (
     <Tabs value={tab} onValueChange={(value) => replaceUrl(adminHref(value as AdminTab))}>
@@ -65,6 +84,7 @@ export function AdminView({ initial }: { initial: InitialAdmin }) {
         <TabsTrigger value="listings">Listings</TabsTrigger>
         <TabsTrigger value="loans">Loans</TabsTrigger>
         <TabsTrigger value="lenders">Lenders</TabsTrigger>
+        <TabsTrigger value="automations">Automations</TabsTrigger>
       </TabsList>
 
       <TabsContent value="listings" forceMount className="data-[state=inactive]:hidden">
@@ -77,6 +97,13 @@ export function AdminView({ initial }: { initial: InitialAdmin }) {
         <ListErrorBoundary what="the neighbours" loading={null}>
           <LendersPanel initial={initial.lenders} />
         </ListErrorBoundary>
+      </TabsContent>
+      <TabsContent value="automations" forceMount className="data-[state=inactive]:hidden">
+        <AutomationsPanel
+          show={tab === "automations" ? show : null}
+          failed={tab === "automations" ? failed : null}
+          initial={initial}
+        />
       </TabsContent>
     </Tabs>
   );
@@ -475,6 +502,250 @@ function TrustedSwitch({ neighbour }: { neighbour: NeighbourView }) {
         </p>
       ) : null}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Automations: the outbox and the reminders n8n reported back. This tab alone may say "outbox"
+// and "attempt": it's where an admin checks the reliability work.
+
+type Delivery = AdminNotificationView["state"] | AdminReminderView["status"];
+
+// Every state has a colour, an icon and a word, like the status badges.
+const DELIVERY: Record<Delivery, { label: string; icon: LucideIcon; className: string }> = {
+  delivered: {
+    label: "Delivered",
+    icon: Check,
+    className: "bg-status-available-bg text-status-available-fg",
+  },
+  sent: {
+    label: "Sent",
+    icon: Check,
+    className: "bg-status-available-bg text-status-available-fg",
+  },
+  waiting: {
+    label: "Waiting",
+    icon: Hourglass,
+    className: "bg-status-neutral-bg text-status-neutral-fg",
+  },
+  retrying: {
+    label: "Retrying",
+    icon: RotateCcw,
+    className: "bg-status-pending-bg text-status-pending-fg",
+  },
+  failed: {
+    label: "Failed",
+    icon: AlertTriangle,
+    className: "bg-status-overdue-bg text-status-overdue-fg",
+  },
+};
+
+function DeliveryBadge({ state }: { state: Delivery }) {
+  const { label, icon: Icon, className } = DELIVERY[state];
+  return (
+    <span
+      className={cn(
+        "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-sm leading-none font-bold",
+        className,
+      )}
+    >
+      <Icon size={14} strokeWidth={2} aria-hidden />
+      {label}
+    </span>
+  );
+}
+
+function Moment({ at }: { at: number }) {
+  return <time dateTime={new Date(at).toISOString()}>{formatWhen(at)}</time>;
+}
+
+const MAX_ATTEMPTS = 5;
+const notification = adminColumns<AdminNotificationView>();
+
+const notificationColumns = [
+  notification.accessor("event", { header: "Event", meta: { primary: true } }),
+  notification.accessor("toolName", { header: "Tool", meta: { label: "Tool" } }),
+  notification.accessor("recipientFirstName", { header: "To", meta: { label: "To" } }),
+  notification.accessor("state", {
+    header: "Status",
+    meta: { label: "Status" },
+    cell: ({ getValue }) => <DeliveryBadge state={getValue()} />,
+  }),
+  notification.accessor("attempts", {
+    header: "Attempts",
+    meta: { label: "Attempts", align: "end" },
+    cell: ({ getValue }) => `${getValue()} of ${MAX_ATTEMPTS}`,
+  }),
+  notification.accessor("lastError", {
+    header: "Last error",
+    meta: { label: "Last error" },
+    cell: ({ getValue }) => <span className="text-ink-muted">{getValue() ?? "None"}</span>,
+  }),
+  notification.accessor("createdAt", {
+    header: "Queued",
+    meta: { label: "Queued" },
+    cell: ({ getValue }) => <Moment at={getValue()} />,
+  }),
+  notification.display({
+    id: "outcome",
+    header: "Delivered or next try",
+    meta: { label: "Delivered or next try" },
+    cell: ({ row }) => {
+      const { deliveredAt, nextAttemptAt, state } = row.original;
+      if (deliveredAt) return <Moment at={deliveredAt} />;
+      if (state === "retrying" && nextAttemptAt) return `Next try ${formatExact(nextAttemptAt)}`;
+      if (state === "waiting") return "Waiting for n8n";
+      return state === "failed" ? "Gave up" : "Delivered";
+    },
+  }),
+  notification.display({
+    id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
+    meta: { align: "end" },
+    cell: ({ row }) =>
+      row.original.state === "failed" ? (
+        <RetryNotificationDialog notification={row.original} />
+      ) : null,
+  }),
+];
+
+const reminder = adminColumns<AdminReminderView>();
+
+const reminderColumns = [
+  reminder.accessor("toolName", { header: "Tool", meta: { primary: true } }),
+  reminder.accessor("borrowerFirstName", { header: "Borrower", meta: { label: "Borrower" } }),
+  reminder.accessor("day", {
+    header: "Day",
+    meta: { label: "Day" },
+    cell: ({ getValue }) => formatDay(Date.parse(`${getValue()}T00:00:00Z`)),
+  }),
+  reminder.accessor("status", {
+    header: "Status",
+    meta: { label: "Status" },
+    cell: ({ getValue }) => <DeliveryBadge state={getValue()} />,
+  }),
+  reminder.accessor("detail", {
+    header: "Detail",
+    meta: { label: "Detail" },
+    cell: ({ getValue }) => <span className="text-ink-muted">{getValue() ?? "None"}</span>,
+  }),
+  reminder.accessor("occurredAt", {
+    header: "When",
+    meta: { label: "When" },
+    cell: ({ getValue }) => <Moment at={getValue()} />,
+  }),
+];
+
+function AutomationsPanel({
+  show: rawShow,
+  failed: rawFailed,
+  initial,
+}: {
+  show: string | null;
+  failed: string | null;
+  initial: InitialAdmin;
+}) {
+  const show = parseAutomationsShow(rawShow);
+  const failed = parseFailedOnly(rawFailed);
+  return (
+    <div className="space-y-4 pt-6">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <FilterChips
+          label="Show"
+          value={show}
+          options={[
+            ["notifications", "Notifications"],
+            ["reminders", "Reminders"],
+          ]}
+          onChange={(value) => replaceUrl(adminHref("automations", value, { failed }))}
+        />
+        <div className="flex items-center gap-2.5">
+          <Switch
+            id="automations-failed"
+            checked={failed}
+            onCheckedChange={(next) => replaceUrl(adminHref("automations", show, { failed: next }))}
+          />
+          <label htmlFor="automations-failed" className="text-sm font-bold">
+            Only failed
+          </label>
+        </div>
+      </div>
+      {show === "notifications" ? (
+        <ListErrorBoundary what="the notifications" loading={null}>
+          <NotificationsTable failed={failed} initial={initial.notifications} />
+        </ListErrorBoundary>
+      ) : (
+        <ListErrorBoundary what="the reminders" loading={null}>
+          <RemindersTable failed={failed} initial={initial.reminders} />
+        </ListErrorBoundary>
+      )}
+    </div>
+  );
+}
+
+function NotificationsTable({
+  failed,
+  initial,
+}: {
+  failed: boolean;
+  initial?: AdminNotificationView[];
+}) {
+  const list = useLiveList(
+    api.automations.adminNotifications,
+    { failed },
+    { initial: initial && { args: { failed }, page: initial }, pageSize: ADMIN_PAGE_SIZE },
+  );
+  return (
+    <AdminDataTable
+      caption={failed ? "Failed notifications" : "Notifications"}
+      resetKey={String(failed)}
+      columns={notificationColumns}
+      rows={list.rows}
+      stale={list.stale}
+      canLoadMore={list.status === "CanLoadMore"}
+      loadingMore={list.status === "LoadingMore"}
+      loadMore={list.loadMore}
+      empty={
+        <EmptyState
+          title={failed ? "No failed notifications." : "No notifications yet."}
+          description={
+            failed
+              ? "A notification shows up here if n8n couldn't take it after five attempts."
+              : "Each request, approval, decline and cancellation queues an email here."
+          }
+        />
+      }
+    />
+  );
+}
+
+function RemindersTable({ failed, initial }: { failed: boolean; initial?: AdminReminderView[] }) {
+  const list = useLiveList(
+    api.automations.adminReminders,
+    { failed },
+    { initial: initial && { args: { failed }, page: initial }, pageSize: ADMIN_PAGE_SIZE },
+  );
+  return (
+    <AdminDataTable
+      caption={failed ? "Failed reminders" : "Overdue reminders"}
+      resetKey={String(failed)}
+      columns={reminderColumns}
+      rows={list.rows}
+      stale={list.stale}
+      canLoadMore={list.status === "CanLoadMore"}
+      loadingMore={list.status === "LoadingMore"}
+      loadMore={list.loadMore}
+      empty={
+        <EmptyState
+          title={failed ? "No failed reminders." : "No reminders yet."}
+          description={
+            failed
+              ? "A reminder shows up here if its email couldn't be sent. The next morning's run tries again."
+              : "n8n reports each overdue reminder here after its morning run."
+          }
+        />
+      }
+    />
   );
 }
 
