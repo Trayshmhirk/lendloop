@@ -269,18 +269,26 @@ Bottom-centre on mobile, bottom-right on desktop. `ink` background with white te
 
 ### Activity timeline (loan and request detail)
 
-A vertical list with a 2px `line` rail and small round markers:
+Behind an **Activity** text button (with a chevron, `aria-expanded`) on every request card, Sent and Incoming; it loads only when opened. A vertical list with a 2px `line` rail and small round markers:
 
 ```txt
   ● Reminder email sent to Tunde
-  │ 2 days ago
+  │ Today · 09:02
+  ● Approval email sent to Tunde
+  │ 3 days ago · 14:05
   ● Request approved by Ada
-  │ 12 Dec, 14:05
-  ● Borrow request sent
+  │ 3 days ago · 14:05
+  ● Borrow request sent by Tunde
     11 Dec, 09:30
 ```
 
-The newest entry is at the top. Failed automations show in Overdue colours with the text "Reminder failed to send. It will retry automatically." The admin view adds a "Failed automations" filter.
+The newest entry is at the top, at most 20. Every entry shows its day and time in plain text, never behind a hover: "Today · 14:05", "Yesterday · 21:36", "3 days ago · 18:30", then "12 Dec, 14:05" from a week back ("12 Dec 2025, 14:05" in another year). The admin Automations tab writes moments the same way. Entries, first names only:
+
+- Steps: "Borrow request sent by Tunde", "Request approved by Ada", "Request declined" (no name: the app declines too), "Request cancelled by Tunde", "Marked as returned by Ada" (or "by an admin").
+- Emails, one per notification ("Request", "Approval", "Decline", "Cancellation" email): "… sent to Ada"; "… to Ada is on its way" before the first try; "… to Ada didn't go through yet. It will retry automatically." while retrying; "… to Ada couldn't be sent." once it gave up.
+- Reminders: "Reminder email sent to Tunde", or "Reminder failed to send. It will retry automatically."
+
+Failed and retrying entries show in Overdue colours (text and marker). Loading shows three skeleton lines straight away; an error says "Couldn't load the activity." with **Try again**. The admin view adds an "Only failed" filter.
 
 ### Empty states
 
@@ -423,18 +431,18 @@ Each request is a **row card**: a flat panel with a 1px border, _not_ a manila t
 - **Incoming** is split into "Waiting for you", "On loan" (with [Mark as returned]) and "Past", each paging on its own with "Show more".
 - The number of requests waiting for you shows beside **Requests** in the nav (desktop and the bottom tab bar) and on the Incoming tab, so lenders see new requests from any page.
 - The tool name on each row links to the tool's page.
-- **Sent** shows the status, dates, the loan's due date and the activity timeline (expandable).
-- **Overdue** loans get an Overdue badge plus a line: "Due back 3 days ago. A reminder was sent this morning."
+- **Sent** shows the status, dates and the loan's due date; every card, Sent and Incoming, has the activity timeline (expandable).
+- **Overdue** loans get an Overdue badge plus a line: "Due back 3 days ago. A reminder was sent today." ("yesterday", "2 days ago"; "The reminder didn't go through yet. It will retry automatically." if it failed; no second sentence before the first reminder).
 - Approve and decline respond instantly (optimistic UI) and roll back with an error toast if the server rejects them.
 
 ### 8.5 Admin (`/admin`)
 
-- Tabs: **Listings**, **Loans**, **Lenders** (and **Automations** with the automation work), in the URL with each tab's filter (`?tab=loans&show=overdue`). Every tab stays mounted, so switching is instant.
+- Tabs: **Listings**, **Loans**, **Lenders** and **Automations**, in the URL with each tab's filter (`?tab=loans&show=overdue`, `?tab=automations&show=reminders&failed=1`). Every tab stays mounted, so switching is instant.
 - **Data table:** a real `<table>` in a 12px panel from 1024px (header row on `paper`, 52px rows, tabular numbers), stacked label-and-value cards below. Pagination under it: Rows per page (10, 20, 50), "Rows 11–20", Previous and Next; Next loads the next block from the server only when the loaded rows run out. Changing a filter keeps the current rows on screen, faded, and goes back to page 1.
 - **Listings:** Show **Listed** / **Removed**. Tool (link), Category, Lender (with trusted badge), Status, Listed, and **Remove listing** (danger) behind a confirm that names the tool, asks for a reason (3–200 characters, kept for other admins) and says pending requests are declined (and that a loan in progress carries on). Removed rows show who removed it, when, and why.
 - **Loans:** Show **Active** / **Overdue** / **Returned**. Tool, Borrower, Lender (first names), the date badge, Status, Due back (red when overdue) or Returned, and **Mark as returned** on open loans, behind a confirm that says it records the admin as the one who closed it.
 - **Lenders:** Name (with an Admin badge), Tools listed, Loans completed (both capped at "99+"), Joined, and a **Trusted lender** switch with a visible label ("Trusted" / "Not trusted") and "Changed by Admin, 23 Dec" under it. The switch changes at once and rolls back with an error toast if refused.
-- **Automations** (with the automation work): recent outbox events and reminders with status, attempts and the last error, filterable to "Failed". This shows the reviewers your reliability work.
+- **Automations:** Show **Notifications** / **Reminders**, and an **Only failed** switch with a visible label. Notifications: Event ("Approval email"), Tool, To (first name), Status (Delivered, Waiting, Retrying, Failed: colour, icon and word), Attempts ("2 of 5"), Last error, Queued, and Delivered or next try. A failed row has **Try again** behind a confirm ("Send the approval email to Tunde again?", five more tries); toast "Notification queued". Reminders: Tool, Borrower, Day, Status (Sent, Failed), Detail, When. Empty states: "No notifications yet." / "No failed notifications." / "No reminders yet." / "No failed reminders." This tab alone may say "outbox" and "attempt". It shows the reviewers the reliability work.
 - A non-admin opening `/admin` gets the no-access view from the server; no admin layout or data reaches them.
 - No emails anywhere in the admin UI (data minimisation).
 
@@ -514,7 +522,7 @@ Plain, friendly and direct, like a helpful neighbour. Use sentence case, no excl
 - "You can only edit your own listings."
 - "Couldn't save your changes. Check your connection and try again."
 
-**Dates:** "14 Dec", or "14 Dec 2026" outside the current year. Relative times ("2 days ago") in the activity timeline, with the exact time in a tooltip. Use the viewer's local time zone.
+**Dates:** "14 Dec", or "14 Dec 2026" outside the current year. The activity timeline always shows the time with the day ("Yesterday · 21:36", "3 days ago · 18:30", "12 Dec, 14:05"), in plain text rather than a tooltip, which nobody would know to hover. Use the viewer's local time zone.
 
 ---
 
