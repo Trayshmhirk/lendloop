@@ -52,6 +52,7 @@ requireToolOwner(ctx, toolId); // requireUser + tool.ownerId === user._id (no ad
 | `activity.forRequest`                                                     | `requireUser`; the request's borrower or lender, or an admin. Anyone else gets the same not-found as a missing request. At most 20 entries, first names only, never an email.                                              |
 | `automations.adminNotifications`, `automations.adminReminders`            | `requireAdmin`. Paged, newest first, optionally only failed; event, tool, first name, status, attempts and last error, never an email or the rest of the payload.                                                          |
 | `automations.retry`                                                       | `requireAdmin`. Only a `failed` notification: back to `pending` with no attempts counted, and a delivery starts now. Logged with the event ID.                                                                             |
+| `seed.demo`, `seed.reset`                                                 | Internal: not callable from a browser, only through `npx convex run` (`npm run seed`). Demo neighbours get the role sign-in gives anyone, from `ADMIN_EMAILS`; reset touches only rows involving them.                     |
 
 Every state transition checks the **current** status, so a double-click or a stale UI can't approve an already-declined request.
 

@@ -513,7 +513,9 @@ Plain, friendly and direct, like a helpful neighbour. Use sentence case, no excl
 | Approve            | Approve                          | Request approved. {Name} will get an email. |
 | Decline            | Decline                          | Request declined                            |
 | Return             | Mark as returned                 | Marked as returned                          |
-| Trust              | Mark as trusted lender           | {Name} is now a trusted lender              |
+| Trust              | Trusted lender switch            | {Name} is now a trusted lender              |
+| Untrust            | Trusted lender switch            | {Name} is no longer a trusted lender        |
+| Retry (admin)      | Try again                        | Notification queued                         |
 
 **Error messages** say what happened and what to do, and don't apologise:
 
