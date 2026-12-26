@@ -63,7 +63,7 @@ lendloop/
 │   │   ├── tools/page.tsx      # Browse: category and availability filters in the URL
 │   │   ├── tools/[toolId]/     # A tool's page: description and the request button
 │   │   ├── my/listings/        # Your tools: list, edit, delete
-│   │   ├── requests/           # Incoming and Sent (?tab=)
+│   │   ├── requests/           # Incoming and My requests (?tab=)
 │   │   └── admin/
 │   └── (auth)/                 # Clerk sign-in and sign-up
 ├── components/

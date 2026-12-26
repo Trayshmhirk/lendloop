@@ -269,7 +269,7 @@ Bottom-centre on mobile, bottom-right on desktop. `ink` background with white te
 
 ### Activity timeline (loan and request detail)
 
-Behind an **Activity** text button (with a chevron, `aria-expanded`) on every request card, Sent and Incoming; it loads only when opened. A vertical list with a 2px `line` rail and small round markers:
+Behind an **Activity** text button (with a chevron, `aria-expanded`) on every request card, My requests and Incoming; it loads only when opened. A vertical list with a 2px `line` rail and small round markers:
 
 ```txt
   ● Reminder email sent to Tunde
@@ -365,10 +365,10 @@ that sits empty.
   panels so they stand apart from both.
 - **Signed in or not:** the page reads only this app's Clerk session cookie
   (`__client_uat_<suffix>`, never another app's on the same host) to word its actions. Signed
-  out: **Sign in** (header), **Sign in to borrow** (hero and tags), **Sign in to lend** (closing
-  band); each goes to its page through sign-in. Signed in: **Browse tools** and the Clerk avatar
-  menu in the header, **Browse tools** in the hero, **Request to borrow** on tags, **List a
-  tool** in the closing band.
+  out: **Sign in** (header), **Sign in to lend or borrow** (hero, the brief's words), **Sign in
+  to borrow** (tags), **Sign in to lend** (closing band); each goes to its page through sign-in.
+  Signed in: **Browse tools** and the Clerk avatar menu in the header, **Browse tools** in the
+  hero, **Request to borrow** on tags, **List a tool** in the closing band.
 - **Performance:** fully static. No Convex client, and Clerk loads only for a visitor who is
   signed in, after the page is shown (for the avatar). Links into the signed-in area don't
   prefetch, so their code never reaches a first or signed-out visit.
@@ -404,7 +404,7 @@ that sits empty.
 
 ### 8.4 Requests (`/requests`)
 
-One **Requests** page with two tabs: **Incoming** (requests on my tools) and **Sent** (requests I've made). Keep it in the URL as `?tab=incoming`.
+One **Requests** page with two tabs: **Incoming** (requests on my tools) and **My requests** (requests I've made; `?tab=sent`). Keep it in the URL as `?tab=incoming`.
 
 Each request is a **row card**: a flat panel with a 1px border, _not_ a manila tag. Manila is only for tools.
 
@@ -431,7 +431,7 @@ Each request is a **row card**: a flat panel with a 1px border, _not_ a manila t
 - **Incoming** is split into "Waiting for you", "On loan" (with [Mark as returned]) and "Past", each paging on its own with "Show more".
 - The number of requests waiting for you shows beside **Requests** in the nav (desktop and the bottom tab bar) and on the Incoming tab, so lenders see new requests from any page.
 - The tool name on each row links to the tool's page.
-- **Sent** shows the status, dates and the loan's due date; every card, Sent and Incoming, has the activity timeline (expandable).
+- **My requests** shows the status, dates and the loan's due date; every card, in either tab, has the activity timeline (expandable).
 - **Overdue** loans get an Overdue badge plus a line: "Due back 3 days ago. A reminder was sent today." ("yesterday", "2 days ago"; "The reminder didn't go through yet. It will retry automatically." if it failed; no second sentence before the first reminder).
 - Approve and decline respond instantly (optimistic UI) and roll back with an error toast if the server rejects them.
 

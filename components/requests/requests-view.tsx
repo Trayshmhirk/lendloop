@@ -27,7 +27,7 @@ import { errorMessage } from "@/lib/app-error";
 import { parseTab, REQUESTS_PAGE_SIZE } from "@/lib/requests-tab";
 
 /*
- * Requests: Incoming (requests on your tools) and Sent (requests you've made), the tab
+ * Requests: Incoming (requests on your tools) and My requests (the ones you've made), the tab
  * kept in the URL (`?tab=sent`). Approve, decline, cancel and return change the screen at once
  * through Convex optimistic updates; if the server refuses, Convex rolls the change back by
  * itself and a toast says why.
@@ -57,7 +57,7 @@ export function RequestsView({ initial }: { initial: InitialRequests }) {
           Incoming
           {waiting ? <CountPill count={waiting} label="waiting for you" /> : null}
         </TabsTrigger>
-        <TabsTrigger value="sent">Sent</TabsTrigger>
+        <TabsTrigger value="sent">My requests</TabsTrigger>
       </TabsList>
 
       {/* Both tabs stay mounted (the inactive one hidden), so their lists stay live and
@@ -203,7 +203,7 @@ function IncomingList({
 }
 
 // ---------------------------------------------------------------------------------------------
-// Sent
+// My requests
 
 function SentList({ initial }: { initial?: RequestView[] }) {
   const { rows, status, loadMore } = useLiveList(
