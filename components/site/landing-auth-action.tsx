@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 /*
  * The landing page's actions, worded for who is looking. Signed out, each
- * one says it signs you in and where it leads ("Sign in to borrow"); the link goes straight to
+ * one says it signs you in and where it leads ("Sign in to lend or borrow"); the link goes straight to
  * that page, and proxy.ts sends you through sign-in and back. Signed in, it names the
  * destination. The server and the first paint show the signed-out wording.
  *
@@ -44,7 +44,7 @@ export function HeroAction() {
   const warm = useWarmSignIn(signedIn);
   return (
     <Link href="/tools" prefetch={false} className={buttonVariants()} {...warm}>
-      {signedIn ? "Browse tools" : "Sign in to borrow"}
+      {signedIn ? "Browse tools" : "Sign in to lend or borrow"}
     </Link>
   );
 }
