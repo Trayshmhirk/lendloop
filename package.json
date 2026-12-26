@@ -23,6 +23,7 @@
     "n8n:logs": "docker compose -f n8n/docker-compose.yml --env-file .env.n8n logs -f --tail=100",
     "seed": "node scripts/seed.mjs",
     "seed:reset": "node scripts/seed.mjs --reset",
+    "e2e": "playwright test",
     "prepare": "husky"
   },
   "dependencies": {
@@ -43,9 +44,12 @@
     "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@clerk/testing": "2.3.19",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@edge-runtime/vm": "^5.0.0",
+    "@playwright/test": "1.66.0",
     "@secretlint/secretlint-rule-pattern": "^13.1.0",
     "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
     "@tailwindcss/turbopack": "4.3.3",
@@ -78,5 +82,8 @@
   "allowScripts": {
     "esbuild@0.27.0": true,
     "core-js": false
+  },
+  "overrides": {
+    "playwright-core": "1.66.0"
   }
 }
