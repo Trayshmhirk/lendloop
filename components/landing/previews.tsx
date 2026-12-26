@@ -1,4 +1,4 @@
-import { BellRing } from "lucide-react";
+import { BellRing, CalendarDays } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { StatusBadge } from "@/components/status-badge";
 import { ToolTag } from "@/components/tool-tag";
@@ -62,12 +62,20 @@ export function VisitorTagPreview({ className }: { className?: string }) {
       className={className}
       name="Cordless drill"
       category="Power tools"
-      footer={<FakeButton variant="ghost">Sign in to borrow</FakeButton>}
+      footer={
+        <>
+          <StatusBadge status="available" />
+          <FakeButton variant="ghost">Sign in to borrow</FakeButton>
+        </>
+      }
     />
   );
 }
 
-/** An incoming request as the lender sees it on the Requests page. */
+/**
+ * An incoming request as the lender sees it on the Requests page: the same row, with the date
+ * badge, the note as a quote, the status badge top right and the answers bottom right.
+ */
 export function RequestCardPreview({ className }: { className?: string }) {
   return (
     <div className={cn("rounded-panel border border-line bg-surface p-4 shadow-dialog", className)}>
@@ -75,8 +83,18 @@ export function RequestCardPreview({ className }: { className?: string }) {
         <p className="font-display text-h3">Cordless drill</p>
         <StatusBadge status="pending" />
       </div>
-      <p className="mt-1 text-sm text-ink-muted">Tunde wants it Sat to Wed (5 days)</p>
-      <p className="mt-2 text-sm italic">&ldquo;Putting up shelves this weekend.&rdquo;</p>
+      <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm">
+        <span>
+          <strong>Tunde</strong> wants it
+        </span>
+        <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-status-neutral-bg px-2.5 leading-none font-bold whitespace-nowrap">
+          <CalendarDays size={14} strokeWidth={2} />
+          14–18 Dec · 5 days
+        </span>
+      </p>
+      <p className="mt-3 w-fit max-w-[60ch] rounded-r-control border-l-[3px] border-line-strong bg-paper-deep px-3 py-2 text-sm">
+        &ldquo;Putting up shelves this weekend.&rdquo;
+      </p>
       <div className="mt-4 flex justify-end gap-2">
         <FakeButton variant="secondary">Decline</FakeButton>
         <FakeButton variant="primary">Approve</FakeButton>

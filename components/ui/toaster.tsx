@@ -3,7 +3,7 @@
 import { AlertCircle, CircleCheck, Info } from "lucide-react";
 import { Toaster as Sonner } from "sonner";
 
-// Toasts per the design system §7: ink background, white text, a status icon, bottom-centre on
+// Toasts: ink background, white text, a status icon, bottom-centre on
 // mobile and bottom-right from 1024px. Sonner renders its own polite live region.
 export function Toaster() {
   return (

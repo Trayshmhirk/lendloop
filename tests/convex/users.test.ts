@@ -48,6 +48,19 @@ describe("users.store", () => {
     expect(await t.run((ctx) => ctx.db.query("users").collect())).toHaveLength(1);
   });
 
+  it("keeps a stored first name when a token arrives without one", async () => {
+    const t = convexTest(schema, modules);
+    await t.withIdentity(ada).mutation(api.users.store, {});
+    await t.withIdentity({ ...ada, givenName: undefined }).mutation(api.users.store, {});
+    expect((await t.run((ctx) => ctx.db.query("users").first()))?.firstName).toBe("Ada");
+
+    // A brand-new account with no name at all gets the placeholder.
+    const eve = { ...ada, tokenIdentifier: "https://clerk.test|user_eve", givenName: undefined };
+    await t.withIdentity(eve).mutation(api.users.store, {});
+    const names = (await t.run((ctx) => ctx.db.query("users").collect())).map((u) => u.firstName);
+    expect(names).toEqual(["Ada", "Neighbour"]);
+  });
+
   it("grants admin only to a verified email listed in ADMIN_EMAILS", async () => {
     vi.stubEnv("ADMIN_EMAILS", "someone@else.com, ada@example.com");
     const t = convexTest(schema, modules);

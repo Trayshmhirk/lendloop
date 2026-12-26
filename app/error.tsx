@@ -3,7 +3,7 @@
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-// Design system §8.6: say what failed and offer a retry; never a blank screen. The error itself
+// The error page: say what failed and offer a retry; never a blank screen. The error itself
 // is not shown, since it can contain internal detail.
 export default function ErrorPage({
   reset,

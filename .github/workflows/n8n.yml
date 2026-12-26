@@ -1,0 +1,88 @@
+name: n8n
+
+# Proves the automation stack a reviewer runs: the pinned compose file starts, the exported
+# workflows and credentials import, and a signed request notification becomes exactly one email in
+# Mailpit, even when sent twice, while a wrongly signed one is refused. Every secret here is random
+# and thrown away with the run.
+
+on:
+  pull_request:
+    paths: ["n8n/**", ".github/workflows/n8n.yml", "package.json"]
+  push:
+    branches: [main, dev]
+    paths: ["n8n/**", ".github/workflows/n8n.yml", "package.json"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: n8n-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    name: Start n8n and deliver a signed notification
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Make throwaway secrets
+        run: |
+          {
+            echo "N8N_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            echo "N8N_RUNNERS_AUTH_TOKEN=$(openssl rand -hex 32)"
+          } > .env.n8n
+          echo "CONVEX_TO_N8N_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "N8N_TO_CONVEX_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      - name: Start the stack
+        run: npm run n8n:up
+
+      - name: Import credentials and workflows
+        env:
+          ADMIN_EMAILS: admin@example.com
+          CONVEX_SITE_URL: https://example.convex.site
+        run: node n8n/setup.mjs
+
+      - name: Deliver a signed notification
+        run: |
+          url=http://localhost:5678/webhook/lendloop-request
+          body='{"eventId":"ci-1","eventType":"request.created","toolName":"Cordless drill","startDate":1798416000000,"endDate":1798588800000,"recipientFirstName":"Ada","recipientEmail":"ada@example.com"}'
+          post() {
+            ts=$(date +%s%3N)
+            sig=$(printf '%s' "$ts.$2" | openssl dgst -sha256 -hmac "$1" -r | cut -d' ' -f1)
+            curl -s -o /dev/null -w '%{http_code}' -X POST "$url" \
+              -H 'Content-Type: application/json' \
+              -H "X-LendLoop-Timestamp: $ts" -H "X-LendLoop-Signature: sha256=$sig" \
+              --data-binary "$2"
+          }
+          # Published workflows go live within about 15 seconds.
+          for i in $(seq 1 20); do
+            status=$(post "$CONVEX_TO_N8N_SECRET" "$body")
+            [ "$status" != 404 ] && break
+            sleep 3
+          done
+          echo "signed: $status"
+          test "$status" = 200
+          again=$(post "$CONVEX_TO_N8N_SECRET" "$body")
+          echo "same event again: $again"
+          test "$again" = 200
+          wrong=$(post "$(openssl rand -hex 32)" "$body")
+          echo "wrongly signed: $wrong"
+          test "$wrong" = 401
+          total=$(curl -s http://localhost:8025/api/v1/messages | jq .total)
+          echo "emails in Mailpit: $total"
+          test "$total" = 1
+
+      - name: Show n8n's logs on failure
+        if: failure()
+        run: docker compose -f n8n/docker-compose.yml --env-file .env.n8n logs --no-color --tail=200
+
+      - name: Stop the stack
+        if: always()
+        run: npm run n8n:down -- --volumes

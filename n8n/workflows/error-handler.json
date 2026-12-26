@@ -1,0 +1,120 @@
+{
+  "id": "LLerrorHandler01",
+  "name": "LendLoop: error handler",
+  "nodes": [
+    {
+      "id": "error",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "adminEmail",
+              "name": "adminEmail",
+              "value": "__ADMIN_EMAIL__",
+              "type": "string"
+            },
+            {
+              "id": "fromEmail",
+              "name": "fromEmail",
+              "value": "LendLoop <notifications@lendloop.test>",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "includeBinary": true
+        }
+      }
+    },
+    {
+      "id": "summarise",
+      "name": "Summarise error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// What failed, where and when; never the data the workflow was handling.\nconst { execution = {}, workflow = {} } = $input.first().json;\nconst message = String(execution.error?.message ?? 'Unknown error').slice(0, 200);\nconst summary = {\n  workflow: workflow.name ?? 'Unknown workflow',\n  node: execution.lastNodeExecuted ?? 'Unknown node',\n  message,\n  executionId: execution.id ?? 'none',\n  time: new Date().toISOString(),\n};\nreturn [{\n  json: {\n    to: $('Config').first().json.adminEmail,\n    subject: `n8n workflow failed: ${summary.workflow}`,\n    text: Object.entries(summary).map(([key, value]) => `${key}: ${value}`).join('\\n'),\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "send-admin",
+      "name": "Email the admin",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [660, 0],
+      "parameters": {
+        "fromEmail": "={{ $('Config').first().json.fromEmail }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "LLcredMailpitSMT",
+          "name": "Mailpit SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Summarise error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise error": {
+      "main": [
+        [
+          {
+            "node": "Email the admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}

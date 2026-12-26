@@ -4,7 +4,7 @@ import {
   ReminderToastPreview,
   RequestCardPreview,
 } from "@/components/landing/previews";
-import { LandingAuthAction } from "@/components/site/landing-auth-action";
+import { HeroAction } from "@/components/site/landing-auth-action";
 
 const PROMISES = [
   { icon: CircleCheck, text: "Free for neighbours" },
@@ -32,7 +32,7 @@ export function Hero() {
           nobody has to buy one for a single job.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <LandingAuthAction variant="primary" />
+          <HeroAction />
           <a
             href="#how-it-works"
             className="inline-flex min-h-11 items-center gap-1.5 font-bold text-shed underline-offset-4 hover:underline"
@@ -55,10 +55,10 @@ export function Hero() {
           that follows. Decorative for assistive technology; the text beside it says it all. */}
       <div
         aria-hidden
-        className="pegboard-deep relative flex flex-col gap-4 rounded-panel border border-line p-5 sm:block sm:h-[29rem] sm:p-0"
+        className="pegboard-deep relative flex flex-col gap-4 rounded-panel border border-line p-5 sm:block sm:h-116 sm:p-0"
       >
         <NeighbourTagPreview className="w-full max-w-[16rem] -rotate-2 sm:absolute sm:top-5 sm:left-7" />
-        <ReminderToastPreview className="hidden w-[14.5rem] sm:absolute sm:top-8 sm:right-6 sm:flex" />
+        <ReminderToastPreview className="hidden w-58 sm:absolute sm:top-8 sm:right-6 sm:flex" />
         <RequestCardPreview className="w-full sm:absolute sm:right-6 sm:bottom-6 sm:w-[18rem]" />
       </div>
     </section>

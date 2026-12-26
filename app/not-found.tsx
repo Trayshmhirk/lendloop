@@ -4,7 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { Logo } from "@/components/site/logo";
 
-// Design system §8.6.
+// Any address that doesn't exist: the logo, the not-found message and a way back to Browse.
 export default function NotFound() {
   return (
     <>

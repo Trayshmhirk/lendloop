@@ -164,6 +164,8 @@ Mobile (<1024px): a top bar with the logo and avatar, and a **bottom tab bar** w
 
 The active nav item uses `shed` text plus a 2px `shed` underline (desktop) or a filled icon (mobile).
 
+**Account menu:** the `[Avatar]` is the neighbour's first initial in a `shed` circle (no image). It opens a menu: "Signed in as {Name}", My listings, Requests, Sign out. It's built from Clerk's hooks rather than Clerk's prebuilt avatar, so these pages don't load Clerk's UI bundle.
+
 **Primary action:** "List a tool" sits in the page header on desktop. On mobile it's a full-width button at the top of _My listings_, plus a compact button in the Browse header. No floating action button.
 
 ---
@@ -200,8 +202,9 @@ The arrow in the sketch marks where the button sits. The button text itself is j
 
 ### 6.3 Interaction
 
-- The whole tag is **not** one giant link. The tool name is a link (opens the detail), and the action is a real button. Both get visible focus.
-- Hover (pointer devices only): the tag tilts `rotate(-0.6deg)` and lifts 2px over 150ms, like a tag swinging on its hook. Under `prefers-reduced-motion`, only the shadow changes.
+- **The whole tag opens the tool's page.** The tool name is the one link, stretched over the tag with a pseudo-element, so the tag is a single tab stop and screen readers hear one link named after the tool. The action in the footer is a real button (or link) layered above it and works on its own.
+- Hover (pointer devices only): the tag lifts 2px over 150ms, its shadow deepens and the name turns `shed` and underlines, so it reads as clickable anywhere. It never rotates: rotated dashed and 1px lines render jagged. Keyboard focus draws the focus ring around the whole tag. Under `prefers-reduced-motion`, only the shadow changes.
+- Under the perforation, the footer always says what you can do next: **Request to borrow**, **Requested** (links to your sent requests), **Manage** on your own listing (links to My listings), or nothing while it's on loan.
 
 ### 6.4 The tag grid ("pegboard")
 
@@ -224,7 +227,7 @@ Build on **shadcn/ui** (Radix primitives) for accessible behaviour, restyled wit
 | ------------ | ------------------------------------------------ | ------------------------------------------------------------------- |
 | Primary      | `shed` fill, white text, `shed-dark` on hover    | One per view: "List a tool", "Request to borrow", "Approve"         |
 | Secondary    | `surface` fill, `line-strong` border, `ink` text | "Cancel", "Edit", "Decline"                                         |
-| Ghost / text | No border, `shed` text, underline on hover       | In-tag actions, "View details"                                      |
+| Ghost / text | No border, `shed` text, always underlined        | In-tag actions, "View details"                                      |
 | Danger       | `#B3372B` fill, white text                       | "Delete listing", "Remove listing" (always behind a confirm dialog) |
 
 Height 44px (40px dense in tables), padding 16px, 8px radius, Atkinson 700 15px. Loading state: a spinner replaces the leading icon, the label stays the same, and the button is `aria-busy`. Don't add a "→" glyph to button text.
@@ -234,12 +237,12 @@ Height 44px (40px dense in tables), padding 16px, 8px radius, Atkinson 700 15px.
 - Label above the field (Atkinson 700 14px), helper text below (`small`, `ink-muted`), error text below in danger red with an `AlertCircle` icon.
 - Field: 44px tall, `surface` fill, 1px `line-strong` border, 8px radius. Focus: a 2px `shed` ring with a 2px offset.
 - Category and condition: a **Select** (Radix). Description: a textarea with a live character count ("120 / 500").
-- **Date range:** two native `<input type="date">` fields side by side (stacked on mobile), labelled "From" and "Until". Use `min` to block past dates, and show "Up to 30 days" as helper text. Native pickers are accessible and mobile-friendly.
+- **Date range:** two native `<input type="date">` fields side by side (stacked on mobile), labelled "From" and "Until". Use `min` to block past dates, and show "Up to 30 days" as helper text. Once both dates are valid, the helper becomes a `shed-tint` summary with a clock: "3 days, back on 24 Dec". Native pickers are accessible and mobile-friendly.
 - Validate on blur and on submit. Keep what the user typed when the server rejects it.
 
 ### Category filter chips
 
-A horizontally scrollable row (it wraps on desktop): All, Power tools, Hand tools, Garden, Kitchen, Camping, Cleaning, Other. Unselected chips have a `surface` fill and `line-strong` border; the selected chip uses the `shed-tint` fill, `shed` border and text, and a check icon. They're a single-select radio group (`role="radiogroup"`). The filter is kept in the URL (`?category=garden`), so it survives a refresh and can be shared.
+A horizontally scrollable row (it wraps on desktop): All, Power tools, Hand tools, Garden, Kitchen, Camping, Cleaning, Other. Unselected chips have a `surface` fill and `line-strong` border; the selected chip uses the `shed-tint` fill, `shed` border and text, and a check icon. Category chips on Browse start with their category's 16px icon in `ink-muted` (the same icons as the landing page's tiles; "All" uses the grid icon); the check takes the icon's place while a chip is selected. Other chip groups (Show, My listings) have no icons. They're a single-select radio group (`role="radiogroup"`). The filter is kept in the URL (`?category=garden`), so it survives a refresh and can be shared.
 
 ### Status badge
 
@@ -266,22 +269,30 @@ Bottom-centre on mobile, bottom-right on desktop. `ink` background with white te
 
 ### Activity timeline (loan and request detail)
 
-A vertical list with a 2px `line` rail and small round markers:
+Behind an **Activity** text button (with a chevron, `aria-expanded`) on every request card, My requests and Incoming; it loads only when opened. A vertical list with a 2px `line` rail and small round markers:
 
 ```txt
   ● Reminder email sent to Tunde
-  │ 2 days ago
+  │ Today · 09:02
+  ● Approval email sent to Tunde
+  │ 3 days ago · 14:05
   ● Request approved by Ada
-  │ 12 Dec, 14:05
-  ● Borrow request sent
+  │ 3 days ago · 14:05
+  ● Borrow request sent by Tunde
     11 Dec, 09:30
 ```
 
-The newest entry is at the top. Failed automations show in Overdue colours with the text "Reminder failed to send. It will retry automatically." The admin view adds a "Failed automations" filter.
+The newest entry is at the top, at most 20. Every entry shows its day and time in plain text, never behind a hover: "Today · 14:05", "Yesterday · 21:36", "3 days ago · 18:30", then "12 Dec, 14:05" from a week back ("12 Dec 2025, 14:05" in another year). The admin Automations tab writes moments the same way. Entries, first names only:
+
+- Steps: "Borrow request sent by Tunde", "Request approved by Ada", "Request declined" (no name: the app declines too), "Request cancelled by Tunde", "Marked as returned by Ada" (or "by an admin").
+- Emails, one per notification ("Request", "Approval", "Decline", "Cancellation" email): "… sent to Ada"; "… to Ada is on its way" before the first try; "… to Ada didn't go through yet. It will retry automatically." while retrying; "… to Ada couldn't be sent." once it gave up.
+- Reminders: "Reminder email sent to Tunde", or "Reminder failed to send. It will retry automatically."
+
+Failed and retrying entries show in Overdue colours (text and marker). Loading shows three skeleton lines straight away; an error says "Couldn't load the activity." with **Try again**. The admin view adds an "Only failed" filter.
 
 ### Empty states
 
-Left-aligned inside a dashed-border panel (12px radius): a 40px lucide icon in `ink-muted`, one heading, one sentence and one action. Examples:
+Left-aligned inside a dashed-border panel (12px radius): a dashed outline of a tool tag (notch, hole and string, in `manila-edge`), one heading, one sentence and one action. Error pages (not found, no access) use a 40px lucide icon in `ink-muted` instead, since there is nothing to fill. Examples:
 
 - Browse, nothing listed: **No tools here yet.** "When neighbours list tools, they'll hang here." [List a tool]
 - Filter, no results: **No garden tools right now.** "Try another category or check back later." [Show all tools]
@@ -291,7 +302,12 @@ Left-aligned inside a dashed-border panel (12px radius): a 40px lucide icon in `
 
 ### Loading
 
-Skeletons that match the final shape (tag-shaped skeletons in the grid, row skeletons in tables), in a flat `#E7ECEA` with no shimmer animation. Show them only after 300ms, to avoid flashing.
+Skeletons that match the final shape (tag-shaped skeletons in the grid, row skeletons in tables), in a flat `#E7ECEA` with no shimmer animation, shown straight away: a blank gap before them reads as broken.
+
+- Pages render their first data on the server, so arriving on a page shows content, not a skeleton.
+- A list never empties while it loads something new: changing a filter keeps the current items on screen, faded and marked busy, until the new ones arrive.
+- Skeletons appear only when there is nothing at all to show yet.
+- **Offline:** a slim amber bar under the header after 2 seconds without a connection ("You're offline. LendLoop reconnects by itself; nothing is sent until then."). Forms refuse to send while offline and say so; a send still unanswered after 10 seconds says "Still sending…". When the connection returns, the session is restored without a reload.
 
 ---
 
@@ -347,8 +363,15 @@ that sits empty.
 - **Sections** alternate `paper` and `surface` with a 1px `line` between them; section titles
   are 2rem at desktop (1.625rem on phones). `paper-deep` (`#E9EEEA`) is reserved for showcase
   panels so they stand apart from both.
-- **Performance:** fully static. No auth SDK or Convex client, and links into the signed-in area
-  don't prefetch, so their code never reaches this page.
+- **Signed in or not:** the page reads only this app's Clerk session cookie
+  (`__client_uat_<suffix>`, never another app's on the same host) to word its actions. Signed
+  out: **Sign in** (header), **Sign in to lend or borrow** (hero, the brief's words), **Sign in
+  to borrow** (tags), **Sign in to lend** (closing band); each goes to its page through sign-in.
+  Signed in: **Browse tools** and the Clerk avatar menu in the header, **Browse tools** in the
+  hero, **Request to borrow** on tags, **List a tool** in the closing band.
+- **Performance:** fully static. No Convex client, and Clerk loads only for a visitor who is
+  signed in, after the page is shown (for the avatar). Links into the signed-in area don't
+  prefetch, so their code never reaches a first or signed-out visit.
 
 ### 8.2 Browse (`/tools`)
 
@@ -360,42 +383,67 @@ that sits empty.
 ```
 
 - Tags show name, category, condition, lender first name (+ trusted badge), status and the action.
+- Filters live in the URL: `?category=garden` and `?show=all` (the default, "Available only",
+  stays out of the URL). They change instantly, without reloading the page.
+- The first 24 tools render on the server; "Show more tools" loads the next 24.
 - Your own tools appear with a "Your listing" note instead of a Request button.
+- The tool's name opens its page (`/tools/<id>`): the title with a category chip, then the tag on
+  its pegboard beside a panel. The panel opens with the lender ("Lent by", the first name in bold
+  Bricolage, the trusted badge; no avatar), then condition and category as small square chips and
+  "About this tool". Its footer, on `paper`, holds the page's one primary button, "Request to
+  borrow", with "Ada decides, and you'll get an email either way." beside it (or why you can't:
+  your listing, on loan, already requested).
 - **Request flow:** "Request to borrow" opens a dialog or sheet with the tool name, From/Until dates, and an optional short note → [Send request] → toast "Request sent. Ada will get an email." → the tag shows "Requested" for you.
 
 ### 8.3 My listings (`/my/listings`)
 
 - The same pegboard grid, showing only your tools, each with Edit (secondary) and a ⋯ menu containing "Delete listing".
+- Filter chips **All / Available / On loan**, kept in the URL (`?show=on_loan`), each with its own empty state.
 - A tool on loan shows who has it and the due date ("With Tunde until 20 Dec"). Edit and Delete are disabled, with the reason in a tooltip: "You can edit this after it's returned."
 - "List a tool" opens a form (a sheet on mobile, a dialog on desktop): Name, Category, Condition, Description.
 
-### 8.4 Requests (`/my/requests` and `/my/incoming`)
+### 8.4 Requests (`/requests`)
 
-One **Requests** page with two tabs: **Incoming** (requests on my tools) and **Sent** (requests I've made). Keep it in the URL as `?tab=incoming`.
+One **Requests** page with two tabs: **Incoming** (requests on my tools) and **My requests** (requests I've made; `?tab=sent`). Keep it in the URL as `?tab=incoming`.
 
 Each request is a **row card**: a flat panel with a 1px border, _not_ a manila tag. Manila is only for tools.
 
 ```txt
  ┌───────────────────────────────────────────────────────┐
  │ Cordless drill                         [⏳ Pending]    │
- │ Tunde wants it 14–18 Dec (5 days)                     │
- │ "Putting up shelves this weekend."                    │
+ │ **Tunde** wants it  [📅 14–18 Dec · 5 days]            │
+ │ ▌"Putting up shelves this weekend."                   │
  │                              [Decline]  [Approve]     │
  └───────────────────────────────────────────────────────┘
 ```
 
-- **Incoming** is split into "Waiting for you", "On loan" (with [Mark as returned]) and "Past".
-- **Sent** shows the status, dates, the loan's due date and the activity timeline (expandable).
-- **Overdue** loans get an Overdue badge plus a line: "Due back 3 days ago. A reminder was sent this morning."
+- **Who:** the other person's first name in bold, then what they did: "wants it", "has it",
+  "borrowed it" or "asked for it" (incoming); "You asked **Micheal**" (sent). No avatars.
+- **Dates:** a neutral badge with a calendar icon, "14–18 Dec · 5 days".
+- **Note:** a quote block that fits its text (at most 60 characters wide): a 3px `line-strong`
+  bar on `paper-deep`.
+- **State line** under it, semibold: "Due back 24 Dec.", "Returned 22 Dec."; overdue in bold
+  Overdue red.
+- **Status badge** top right, with its icon; **actions** bottom right, stacked full width on
+  phones.
+- The page header adds "**2 waiting for you.**" in `shed` while any request needs an answer.
+
+- **Incoming** is split into "Waiting for you", "On loan" (with [Mark as returned]) and "Past", each paging on its own with "Show more".
+- The number of requests waiting for you shows beside **Requests** in the nav (desktop and the bottom tab bar) and on the Incoming tab, so lenders see new requests from any page.
+- The tool name on each row links to the tool's page.
+- **My requests** shows the status, dates and the loan's due date; every card, in either tab, has the activity timeline (expandable).
+- **Overdue** loans get an Overdue badge plus a line: "Due back 3 days ago. A reminder was sent today." ("yesterday", "2 days ago"; "The reminder didn't go through yet. It will retry automatically." if it failed; no second sentence before the first reminder).
 - Approve and decline respond instantly (optimistic UI) and roll back with an error toast if the server rejects them.
 
 ### 8.5 Admin (`/admin`)
 
-- Tabs: **Listings**, **Loans**, **Lenders**, **Automations**.
-- **Listings:** a table with Tool, Category, Lender (first name), Status and [Remove] (danger, with confirm + reason).
-- **Loans:** Tool, Borrower, Lender (first names), Dates, Status, plus filters (Active / Overdue / Returned).
-- **Lenders:** Name, Tools listed, Loans completed, and a Trusted lender toggle (a switch with a visible label).
-- **Automations:** recent outbox events and reminders with status, attempts and the last error, filterable to "Failed". This shows the reviewers your reliability work.
+- Tabs: **Listings**, **Loans**, **Lenders** and **Automations**, in the URL with each tab's filter (`?tab=loans&show=overdue`, `?tab=automations&show=reminders&failed=1`). Every tab stays mounted, so switching is instant.
+- **Data table:** a real `<table>` in a 12px panel from 1024px (header row on `paper`, 52px rows, tabular numbers), stacked label-and-value cards below. Pagination under it: Rows per page (10, 20, 50), "Rows 11–20", Previous and Next; Next loads the next block from the server only when the loaded rows run out. Changing a filter keeps the current rows on screen, faded, and goes back to page 1.
+- **Listings:** Show **Listed** / **Removed**. Tool (link), Category, Lender (with trusted badge), Status, Listed, and **Remove listing** (danger) behind a confirm that names the tool, asks for a reason (3–200 characters, kept for other admins) and says pending requests are declined (and that a loan in progress carries on). Removed rows show who removed it, when, and why.
+- **Loans:** Show **Active** / **Overdue** / **Returned**. Tool, Borrower, Lender (first names), the date badge, Status, Due back (red when overdue) or Returned, and **Mark as returned** on open loans, behind a confirm that says it records the admin as the one who closed it.
+- **Lenders:** Name (with an Admin badge), Tools listed, Loans completed (both capped at "99+"), Joined, and a **Trusted lender** switch with a visible label ("Trusted" / "Not trusted") and "Changed by Admin, 23 Dec" under it. The switch changes at once and rolls back with an error toast if refused.
+- **Automations:** Show **Notifications** / **Reminders**, and an **Only failed** switch with a visible label. Notifications: Event ("Approval email"), Tool, To (first name), Status (Delivered, Waiting, Retrying, Failed: colour, icon and word), Attempts ("2 of 5"), Last error, Queued, and Delivered or next try. A failed row has **Try again** behind a confirm ("Send the approval email to Tunde again?", five more tries); toast "Notification queued". Reminders: Tool, Borrower, Day, Status (Sent, Failed), Detail, When. Empty states: "No notifications yet." / "No failed notifications." / "No reminders yet." / "No failed reminders." This tab alone may say "outbox" and "attempt". It shows the reviewers the reliability work.
+- A non-admin opening `/admin` gets the no-access view from the server; no admin layout or data reaches them.
 - No emails anywhere in the admin UI (data minimisation).
 
 ### 8.6 Errors and edge pages
@@ -438,7 +486,7 @@ Each request is a **row card**: a flat panel with a 1px border, _not_ a manila t
 
 | Moment                   | Motion                                                                        | Duration / easing                    |
 | ------------------------ | ----------------------------------------------------------------------------- | ------------------------------------ |
-| Tag hover (pointer only) | Tilt −0.6°, lift 2px                                                          | 150ms ease-out                       |
+| Tag hover (pointer only) | Lift 2px, deeper shadow (no rotation)                                         | 150ms ease-out                       |
 | Dialog open              | Fade + scale from 0.98                                                        | 180ms ease-out                       |
 | Bottom sheet             | Slide up                                                                      | 220ms cubic-bezier(0.2, 0.8, 0.2, 1) |
 | Approve / decline        | The badge cross-fades to its new status, and the row moves to its new section | 200ms                                |
@@ -465,7 +513,9 @@ Plain, friendly and direct, like a helpful neighbour. Use sentence case, no excl
 | Approve            | Approve                          | Request approved. {Name} will get an email. |
 | Decline            | Decline                          | Request declined                            |
 | Return             | Mark as returned                 | Marked as returned                          |
-| Trust              | Mark as trusted lender           | {Name} is now a trusted lender              |
+| Trust              | Trusted lender switch            | {Name} is now a trusted lender              |
+| Untrust            | Trusted lender switch            | {Name} is no longer a trusted lender        |
+| Retry (admin)      | Try again                        | Notification queued                         |
 
 **Error messages** say what happened and what to do, and don't apologise:
 
@@ -474,7 +524,7 @@ Plain, friendly and direct, like a helpful neighbour. Use sentence case, no excl
 - "You can only edit your own listings."
 - "Couldn't save your changes. Check your connection and try again."
 
-**Dates:** "14 Dec", or "14 Dec 2026" outside the current year. Relative times ("2 days ago") in the activity timeline, with the exact time in a tooltip. Use the viewer's local time zone.
+**Dates:** "14 Dec", or "14 Dec 2026" outside the current year. The activity timeline always shows the time with the day ("Yesterday · 21:36", "3 days ago · 18:30", "12 Dec, 14:05"), in plain text rather than a tooltip, which nobody would know to hover. Use the viewer's local time zone.
 
 ---
 

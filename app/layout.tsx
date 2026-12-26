@@ -13,9 +13,9 @@ const body = Atkinson_Hyperlegible_Next({
   subsets: ["latin"],
   variable: "--font-atkinson",
   display: "swap",
-  // Next has no metrics for this face to build an adjusted fallback, so name a close one.
+  // Next has no metrics for this face, so the adjusted fallback is our own (globals.css).
   adjustFontFallback: false,
-  fallback: ["Verdana", "system-ui", "sans-serif"],
+  fallback: ["AtkinsonFallback", "system-ui", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -34,8 +34,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
-      <body className="flex min-h-dvh flex-col">
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${display.variable} ${body.variable}`}
+    >
+      <body className="flex min-h-dvh flex-col" suppressHydrationWarning>
         <a
           href="#main"
           className="sr-only z-50 rounded-md bg-shed px-4 py-2 font-bold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

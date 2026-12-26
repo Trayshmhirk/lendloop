@@ -3,7 +3,7 @@ import { Lock } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 
-// Design system §8.6: the 403 view.
+// The 403 view, for pages a signed-in neighbour isn't allowed to see.
 export function ForbiddenView() {
   return (
     <EmptyState

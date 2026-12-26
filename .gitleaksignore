@@ -5,3 +5,11 @@
 # "ci-placeholder.clerk.accounts.dev", an instance that doesn't exist, and publishable keys are
 # public by design. CI now builds the value at run time instead of storing it.
 e2e6fa238559460f8be295d7fda31ac1aca95194:.github/workflows/ci.yml:generic-api-key:26
+
+# 24 December 2026: lines that read the n8n signing secrets from Convex's environment. The flagged
+# text is the setting's name, not its value, which lives in the Convex deployment and never in the
+# code. The fourth entry is the first version of this note, which quoted one of those lines.
+56dc14c2b8e0157e6a93d4b9d80034cee77de0f4:convex/outbox.ts:generic-api-key:24
+4b26036c774c39a125f469f04b52e2b02b92dadd:convex/http.ts:generic-api-key:31
+4b26036c774c39a125f469f04b52e2b02b92dadd:convex/http.ts:generic-api-key:53
+e591abf713ee7d8f35833241233fa32200fe3129:.gitleaksignore:generic-api-key:10

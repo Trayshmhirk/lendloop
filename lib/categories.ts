@@ -8,10 +8,12 @@ import {
   Tent,
   type LucideIcon,
 } from "lucide-react";
+import type { CategorySlug } from "@/convex/lib/validators";
 
 /*
- * The tool categories from the PRD, in display order. The slug is what Convex stores and what
- * the Browse filter puts in the URL (`/tools?category=garden`); label and blurb are for people.
+ * Labels, blurbs and icons for the tool categories, in display order. The slugs are defined
+ * once in convex/lib/validators.ts (what Convex stores, and what the Browse filter puts in the
+ * URL); the types here fail the build if this list invents a slug or misses one.
  */
 export const CATEGORIES = [
   {
@@ -37,13 +39,18 @@ export const CATEGORIES = [
   },
   { slug: "other", label: "Other", blurb: "Anything else worth sharing", icon: Package },
 ] as const satisfies readonly {
-  slug: string;
+  slug: CategorySlug;
   label: string;
   blurb: string;
   icon: LucideIcon;
 }[];
 
-export type CategorySlug = (typeof CATEGORIES)[number]["slug"];
+export type { CategorySlug };
+
+// Fails the build if a backend category has no entry above.
+type MissingCategory = Exclude<CategorySlug, (typeof CATEGORIES)[number]["slug"]>;
+const everyCategoryListed: [MissingCategory] extends [never] ? true : MissingCategory = true;
+void everyCategoryListed;
 
 export function categoryBySlug(slug: CategorySlug) {
   return CATEGORIES.find((c) => c.slug === slug)!;

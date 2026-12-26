@@ -20,7 +20,21 @@ Use a different random 32-byte secret for each direction (`openssl rand -hex 32`
 
 ## Demo deployment (for reviewers)
 
-- **App:** Vercel (Next.js) + a Convex deployment + Clerk (development instance is fine). Put the live URL at the top of the README.
-- **n8n:** reviewers run it locally with docker-compose. For the live demo, run n8n plus a cloudflared tunnel while recording, or note in the README that the automations run locally.
-- **Video:** a 60–90 second walkthrough covering the public page, list/request/approve, the n8n run with the signature verified, the email in Mailpit, the overdue reminder written back, and a rejected bad signature.
-- **Demo data:** seed script or Convex dashboard entries with disposable accounts only.
+- **App:** Vercel builds `main` only (`vercel.json`); other branches don't deploy. The build
+  command is `npx convex deploy --cmd "npm run build"`: with `CONVEX_DEPLOY_KEY` (a production
+  deploy key, set on Vercel for Production only) it pushes the Convex functions to the
+  production deployment, then builds Next.js against that deployment's URL, which also goes
+  into the Content Security Policy.
+- **Vercel's variables (Production):** `CONVEX_DEPLOY_KEY`, the Clerk keys and the four
+  `NEXT_PUBLIC_CLERK_*` URLs from `.env.example`. `NEXT_PUBLIC_CONVEX_URL` is not set by hand;
+  the deploy command provides it.
+- **Convex production's variables:** the same `CLERK_JWT_ISSUER_DOMAIN` and `ADMIN_EMAILS` as
+  development, and its own pair of signing secrets (never the development ones), set with
+  `npx convex env set --prod --from-file <file>` so no value reaches the shell history.
+- **Clerk:** the development instance. Clerk's production instances need a domain of your own
+  and don't accept `*.vercel.app`; the development instance does, so the `+clerk_test` demo
+  accounts and code `424242` work on the live site too.
+- **Demo data:** `npm run seed -- --prod` puts the demo neighbours on the production
+  deployment; `npm run seed:reset -- --prod` removes them.
+- **n8n:** until the webhook URL is set on production, notifications wait in the outbox and the
+  signed endpoints refuse every call. Reviewers run n8n locally with docker-compose.

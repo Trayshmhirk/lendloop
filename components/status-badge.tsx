@@ -23,7 +23,7 @@ export type Status =
   | "declined"
   | "cancelled";
 
-// Design system §2: every status has a colour, an icon and a word; never colour alone.
+// Every status has a colour, an icon and a word; never colour alone.
 const STATUS: Record<Status, { label: string; icon: LucideIcon; className: string }> = {
   available: {
     label: "Available",
