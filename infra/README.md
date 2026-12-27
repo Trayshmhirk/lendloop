@@ -12,7 +12,8 @@ this stack runs n8n, which can't run on Vercel.
 | Secrets           | Secrets Manager (`lendloop/n8n`), injected into the containers by ECS   |
 | Logs and alerts   | CloudWatch logs (one week) and alarms by email; a $20 budget (CLI)      |
 
-On boot, the n8n container starts n8n, imports the three credentials (from the injected secrets)
+On boot, the n8n container starts n8n, claims its owner account (so its setup screen is never
+left open to the first visitor), imports the three credentials (from the injected secrets)
 and the workflows in `n8n/workflows/`, and publishes them, as `npm run n8n:setup` does locally.
 
 ## Security
