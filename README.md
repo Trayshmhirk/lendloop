@@ -8,9 +8,10 @@ Built with **Next.js (App Router)**, **TypeScript**, **Clerk**, **Convex** and *
 
 > Docs: [`docs/`](./docs/README.md): [product](./docs/product/prd.md) · [architecture](./docs/architecture/system-overview.md) · [design](./docs/design/design-system.md) · [automation](./docs/integrations/n8n-automation.md) · [security](./docs/security/signing-and-secrets.md)
 
-**Live demo:** <!-- Vercel URL --> · **Walkthrough video (90s):** <!-- video link -->
-
-<!-- Add a screenshot of the app and of an n8n run here. -->
+**Live demo:** <https://lendloop-board.vercel.app>. Sign in as a demo neighbor with the code
+`424242` (no inbox needed): `ada+clerk_test@example.com` lends, `tunde+clerk_test@example.com`
+borrows, `kemi+clerk_test@example.com` is the admin. Its emails are sent by n8n running on AWS
+into a private inbox, so no real address is ever written to; see [Deployment](#deployment).
 
 ---
 
@@ -241,6 +242,35 @@ Full details are in [`docs/`](./docs/README.md).
 
 ---
 
+## Deployment
+
+The live demo runs the same code as a local clone, spread over three hosts:
+
+| Piece                  | Where                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| Next.js                | Vercel, built from `main` only; each build deploys the Convex functions first             |
+| Data and functions     | A Convex production deployment, with its own signing secrets                              |
+| Sign-in                | Clerk's development instance (a production instance needs a custom domain)                |
+| n8n, its runner, inbox | AWS ECS on Fargate, one task, in eu-north-1                                               |
+| n8n's own data         | AWS RDS PostgreSQL, encrypted, with no route to the internet                              |
+| HTTPS for n8n          | AWS API Gateway, reaching an internal load balancer through a VPC link                    |
+| Secrets and alerts     | AWS Secrets Manager, injected at run time; CloudWatch logs and alarms; a $20 budget alert |
+
+The AWS part is code: [`infra/`](./infra/README.md) (AWS CDK, TypeScript) creates all of it and
+removes it with one command. On boot, n8n imports and publishes the exported workflows itself.
+From the live demo: a borrow request's email, sent by n8n on AWS and caught in the private inbox,
+and the admin's Automations tab showing each notification delivered on the first attempt.
+
+![The request email to Ada in the demo's Mailpit inbox on AWS](./docs/images/live-inbox-request-email.jpg)
+
+![Admin, Automations tab: request, approval and decline emails, all Delivered, 1 of 5 attempts](./docs/images/live-automations-delivered.jpg)
+
+Why API Gateway rather than CloudFront, and why eu-north-1, is in
+[decision 0005](./docs/decisions/0005-n8n-on-aws.md); how the variables are split between Vercel,
+Convex and AWS is in [`docs/architecture/deployment.md`](./docs/architecture/deployment.md).
+
+---
+
 ## Security and data-minimization decisions
 
 - **Authorization on the server.** Roles live in Convex and are never accepted from the client. Ownership is derived from the verified identity, never from arguments.
@@ -258,7 +288,7 @@ Full details are in [`docs/`](./docs/README.md).
 
 Already in place: server-side authorization, signed requests in both directions, idempotent write-backs, rate limits on listing and requesting, retries with an error workflow, and unit, integration and end-to-end tests. For real users, I'd add:
 
-- **Hosting:** Vercel and a Convex production deployment for the app; n8n on AWS ECS/Fargate behind HTTPS, with RDS Postgres instead of SQLite for its own data, in private subnets.
+- **Hosting:** the demo already runs on Vercel, Convex production and AWS (ECS Fargate, RDS, API Gateway). For real users: the n8n task in private subnets with VPC endpoints instead of a public IP, Multi-AZ RDS, two tasks with the schedule moved to a single worker, and a custom domain.
 - **Identity:** Clerk on its production instance with the organization's domain, MFA for admins, and admin roles managed in one place rather than an env var. On an all-AWS stack, Cognito fills the same role.
 - **Secrets:** AWS Secrets Manager with scheduled rotation, and both signing endpoints accepting the old and new secret for a short overlap, so rotating never drops a request.
 - **Email:** SES out of its sandbox, on a verified domain with SPF, DKIM and DMARC, plus a preference to turn each kind of email off.
@@ -284,7 +314,8 @@ Already in place: server-side authorization, signed requests in both directions,
 app/            Next.js routes and pages
 components/     UI components
 convex/         schema, auth helpers, queries/mutations/actions, HTTP endpoints, demo seed
-n8n/            docker-compose.yml, setup script and exported workflows
+n8n/            docker-compose.yml, setup script, exported workflows, and the AWS image (aws/)
+infra/          AWS CDK: n8n on ECS Fargate with RDS, API Gateway, secrets and alarms
 scripts/        the demo seed and a request signer for trying the endpoints by hand
 tests/          Vitest + convex-test suites
 e2e/            Playwright: the happy path and the accessibility scan

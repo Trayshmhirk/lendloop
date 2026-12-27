@@ -36,3 +36,4 @@ What this makes easier, and what it costs.
 | 0002 | [An outbox delivers notifications to n8n](0002-outbox-for-notifications.md)                         |
 | 0003 | [Listings are soft-deleted, and only owners edit them](0003-soft-delete-and-owner-only-edits.md)    |
 | 0004 | [n8n keeps the signing secrets in credentials](0004-n8n-secrets-in-credentials.md)                  |
+| 0005 | [n8n runs on AWS ECS behind API Gateway for the live demo](0005-n8n-on-aws.md)                      |
