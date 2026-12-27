@@ -156,6 +156,8 @@ export class N8nStack extends Stack {
         CONVEX_TO_N8N_SECRET: fromApp("CONVEX_TO_N8N_SECRET"),
         N8N_TO_CONVEX_SECRET: fromApp("N8N_TO_CONVEX_SECRET"),
         ADMIN_EMAIL: fromApp("ADMIN_EMAIL"),
+        N8N_OWNER_EMAIL: fromApp("N8N_OWNER_EMAIL"),
+        N8N_OWNER_PASSWORD: fromApp("N8N_OWNER_PASSWORD"),
         DB_POSTGRESDB_USER: ecs.Secret.fromSecretsManager(db.secret!, "username"),
         DB_POSTGRESDB_PASSWORD: ecs.Secret.fromSecretsManager(db.secret!, "password"),
       },

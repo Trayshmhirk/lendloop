@@ -6,6 +6,6 @@
 FROM n8nio/n8n:3.7.6
 
 COPY --chown=node:node workflows/ /lendloop/workflows/
-COPY --chown=node:node aws/prepare.mjs aws/start.sh /lendloop/
+COPY --chown=node:node aws/prepare.mjs aws/claim-owner.mjs aws/start.sh /lendloop/
 
 ENTRYPOINT ["tini", "--", "/bin/sh", "/lendloop/start.sh"]
