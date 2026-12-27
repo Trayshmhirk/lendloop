@@ -36,5 +36,9 @@ Use a different random 32-byte secret for each direction (`openssl rand -hex 32`
   accounts and code `424242` work on the live site too.
 - **Demo data:** `npm run seed -- --prod` puts the demo neighbours on the production
   deployment; `npm run seed:reset -- --prod` removes them.
-- **n8n:** until the webhook URL is set on production, notifications wait in the outbox and the
-  signed endpoints refuse every call. Reviewers run n8n locally with docker-compose.
+- **n8n:** on AWS in eu-north-1 (`infra/`, AWS CDK): one ECS Fargate task running n8n, its task
+  runner and Mailpit; RDS PostgreSQL for n8n's data; an internal load balancer reached only
+  through API Gateway's VPC link, which gives the HTTPS address Convex production calls. Secrets
+  come from Secrets Manager; logs and alarms from CloudWatch. Every email from the live site
+  lands in that Mailpit (behind a password), so no real inbox is ever written to. Details and
+  trade-offs: `infra/README.md`. Reviewers running locally still use docker-compose.

@@ -1,0 +1,22 @@
+{
+  "name": "lendloop-infra",
+  "private": true,
+  "description": "AWS for LendLoop's n8n: ECS Fargate, RDS, CloudFront and alarms, as CDK",
+  "scripts": {
+    "synth": "cdk synth --quiet",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy",
+    "destroy": "cdk destroy",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.279.0",
+    "constructs": "10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "aws-cdk": "2.1152.0",
+    "tsx": "4.23.16",
+    "typescript": "^5"
+  }
+}

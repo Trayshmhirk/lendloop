@@ -25,3 +25,9 @@ Thumbs.db
 
 # Vercel CLI link (project and team ids)
 .vercel
+
+# CDK build output (infra/)
+cdk.out/
+cdk-outputs.json
+# CDK lookup cache; it names the AWS account
+cdk.context.json
