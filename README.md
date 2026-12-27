@@ -17,7 +17,7 @@ into a private inbox, so no real address is ever written to; see [Deployment](#d
 
 ## Features
 
-- **Public page:** tagline and a read-only list of available tools (name and category only, no owner details).
+- **Public page:** tagline and a read-only list of available tools (name and category only, no owner details); the hero's cards are illustrations of the signed-in app.
 - **Sign in with Clerk** to lend or borrow.
 - **List tools** with name, category, condition and description; edit or delete your own.
 - **Borrow requests** for a date range; lenders approve or decline; lenders mark loans as returned.
@@ -302,7 +302,7 @@ Already in place: server-side authorization, signed requests in both directions,
 
 ## Assumptions and trade-offs
 
-- Notifications are sent as **real emails to Mailpit**, a local inbox, so nothing leaves the machine. Switching to a real provider only changes the n8n SMTP credential.
+- Notifications are sent as **real emails to Mailpit**, a private inbox: in docker-compose locally, and beside n8n on AWS for the live demo, behind a password. No real address is ever emailed; switching to a real provider (SES) only changes the n8n SMTP credential.
 - Dates are whole days in UTC. The UI shows local time.
 - Soft delete for admin removals, so loan history stays intact.
 
